@@ -54,7 +54,8 @@ def main():
     GtkLayerShell.set_namespace(janela, "curumim-calendario")
     GtkLayerShell.set_layer(janela, GtkLayerShell.Layer.TOP)
     GtkLayerShell.set_keyboard_mode(janela, GtkLayerShell.KeyboardMode.ON_DEMAND)
-    # Ocupa a área livre da tela, transparente, para perceber o clique fora
+    # Ocupa a tela toda, até sobre o painel, para perceber o clique fora
+    GtkLayerShell.set_exclusive_zone(janela, -1)
     for borda in ("TOP", "BOTTOM", "LEFT", "RIGHT"):
         GtkLayerShell.set_anchor(janela, getattr(GtkLayerShell.Edge, borda), True)
 
@@ -82,7 +83,7 @@ def main():
 
     # A caixa de eventos segura os cliques feitos no próprio calendário
     caixa = Gtk.EventBox(
-        halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=8, margin_bottom=8
+        halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=8, margin_bottom=38
     )
     caixa.add(painel)
     caixa.connect("button-press-event", lambda *_: True)

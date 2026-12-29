@@ -1,0 +1,41 @@
+#!/usr/bin/python3
+"""Cobre a tela, transparente e atrás do menu, e fecha o fuzzel no primeiro clique."""
+
+import subprocess
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+
+from gi.repository import Gdk, Gtk, GtkLayerShell  # noqa: E402
+
+
+def fechar(*_):
+    subprocess.run(["pkill", "-x", "fuzzel"])
+    Gtk.main_quit()
+
+
+estilo = Gtk.CssProvider()
+estilo.load_from_data(b"window { background: transparent; }")
+Gtk.StyleContext.add_provider_for_screen(
+    Gdk.Screen.get_default(), estilo, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+)
+
+tela = Gdk.Display.get_default()
+for numero in range(tela.get_n_monitors()):
+    janela = Gtk.Window()
+    GtkLayerShell.init_for_window(janela)
+    GtkLayerShell.set_namespace(janela, "curumim-clique-fora")
+    GtkLayerShell.set_monitor(janela, tela.get_monitor(numero))
+    # Acima das janelas e do painel, abaixo do fuzzel (overlay)
+    GtkLayerShell.set_layer(janela, GtkLayerShell.Layer.TOP)
+    GtkLayerShell.set_exclusive_zone(janela, -1)
+    for borda in ("TOP", "BOTTOM", "LEFT", "RIGHT"):
+        GtkLayerShell.set_anchor(janela, getattr(GtkLayerShell.Edge, borda), True)
+    janela.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+    janela.connect("button-press-event", fechar)
+    janela.show_all()
+
+Gtk.main()

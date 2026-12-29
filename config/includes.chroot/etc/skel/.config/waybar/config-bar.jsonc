@@ -13,7 +13,7 @@
     "custom/menu": {
         "format": " ",
         "tooltip-format": "Aplicativos (tecla Super)",
-        "on-click": "pkill -x fuzzel || fuzzel"
+        "on-click": "curumim-menu"
     },
 
     // Atalhos também aqui: uma janela maximizada cobre a dock
@@ -72,6 +72,6 @@
     "custom/sair": {
         "format": "\uf011",
         "tooltip-format": "Desligar, reiniciar ou sair",
-        "on-click": "pkill -x fuzzel || curumim-sair"
+        "on-click": "curumim-sair"
     }
 }

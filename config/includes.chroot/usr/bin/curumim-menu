@@ -1,0 +1,9 @@
+#!/bin/sh
+# Abre o fuzzel, ou fecha se já estiver aberto. Um clique fora também fecha:
+# quem percebe é o curumim-clique-fora, porque o fuzzel não tem essa opção.
+
+pkill -x fuzzel && exit
+
+curumim-clique-fora >/dev/null &
+fuzzel "$@"
+kill $! 2>/dev/null

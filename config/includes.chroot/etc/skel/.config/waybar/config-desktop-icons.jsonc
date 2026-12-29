@@ -39,6 +39,6 @@
         "format": "Desligar",
         "justify": "center",
         "tooltip": false,
-        "on-click": "pkill -x fuzzel || curumim-sair"
+        "on-click": "curumim-sair"
     }
 }

@@ -3,7 +3,7 @@
   <!-- Botão direito na área de trabalho -->
   <menu id="root-menu" label="Curumim">
     <item label="Aplicativos" icon="applications-all">
-      <action name="Execute" command="fuzzel" />
+      <action name="Execute" command="curumim-menu" />
     </item>
     <item label="Ícones Mágicos" icon="curumim">
       <action name="Execute" command="curumim-magicos" />

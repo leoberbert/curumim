@@ -7,11 +7,11 @@ escolha=$(printf '%s\0icon\037%s\n' \
 	"Bloquear a tela" system-lock-screen \
 	"Suspender" system-suspend \
 	"Encerrar sessão" system-log-out |
-	fuzzel --dmenu --anchor bottom-right --lines 5 --width 24 --placeholder "O que deseja fazer?")
+	curumim-menu --dmenu --anchor bottom-right --lines 5 --width 24 --placeholder "O que deseja fazer?")
 
 case "$escolha" in
-	Desligar) systemctl poweroff ;;
-	Reiniciar) systemctl reboot ;;
+	Desligar) systemctl poweroff --no-wall ;;
+	Reiniciar) systemctl reboot --no-wall ;;
 	"Bloquear a tela") curumim-bloquear ;;
 	Suspender) systemctl suspend ;;
 	"Encerrar sessão") labwc --exit ;;
