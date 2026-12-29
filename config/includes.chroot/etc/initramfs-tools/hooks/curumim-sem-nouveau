@@ -1,0 +1,11 @@
+#!/bin/sh
+# Tira o nouveau do initramfs: com ele iriam 63 MB de firmware da NVIDIA que já
+# estão no sistema. O driver é carregado do disco, logo depois.
+set -e
+
+case "${1:-}" in
+	prereqs) exit 0 ;;
+esac
+
+# O hook "kms" põe o módulo nesta fila; ela só é copiada depois dos hooks
+sed -i '/^nouveau$/d' "$__MODULES_TO_ADD"

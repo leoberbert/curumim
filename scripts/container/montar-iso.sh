@@ -89,6 +89,9 @@ echo "$VERSAO" >"$INCLUDES/usr/lib/curumim/versao"
 # As permissões do checkout (umask do host) não devem vazar para a ISO.
 chmod -R u=rwX,go=rX config
 
+# Blocos maiores que os 128 KB padrão: 67 MB a menos na ISO
+export MKSQUASHFS_OPTIONS="-b 1M"
+
 lb config
 lb build 2>&1 | tee /saida/build.log
 

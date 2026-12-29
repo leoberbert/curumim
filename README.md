@@ -6,8 +6,8 @@ português e com Wayland. Este repositório gera a ISO.
 **Versão 0.1:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
 texto, PDF, imagens, vídeo, compactador e particionador. A loja LinuxToys (com
 LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágicos*. Roda direto
-do pendrive, sem instalar, e pode ser instalado no computador em **cerca de um minuto e
-meio** ([veja a medição](#tempo-de-instalação)).
+do pendrive, sem instalar, e pode ser instalado no computador em **menos de dois minutos**
+([veja a medição](#tempo-de-instalação)).
 
 ![Área de trabalho do Curumim](docs/imagens/area-de-trabalho.webp)
 
@@ -145,10 +145,10 @@ O registro fica em `/var/log/curumim-instalacao.log` no sistema instalado.
 
 | Etapa | Tempo |
 | --- | --- |
-| Ligar pela ISO até a área de trabalho | 28 s |
-| **Instalar, de "Instalar Agora" até "Tudo pronto"** | **1 min 28 s** |
+| Ligar pela ISO até a área de trabalho | 30 s |
+| **Instalar, de "Instalar Agora" até "Tudo pronto"** | **1 min 42 s** |
 | Reiniciar até a tela de entrada | 17 s |
-| Da senha até a área de trabalho | 4 s |
+| Da senha até a área de trabalho | 9 s |
 
 Medido uma vez, em 29/12/2026, com a versão 0.1 em uma máquina virtual (BIOS, 4 núcleos de
 um Xeon E5-2640 v3, 4 GB de RAM e disco virtual em SSD NVMe), apagando o disco inteiro. O
@@ -169,8 +169,11 @@ pacotes = gimp
 
 O campo opcional `comando_final` roda um comando como administrador depois da
 instalação (veja `10-linuxtoys.ini`), e `aviso` mostra uma orientação no final (veja
-`30-firmware.ini`). Para um `.deb` de fora do Debian, use `deb_pacote`, `deb_url` e
+`30-firmware.ini`). Com `abrir`, o botão passa a abrir o programa depois de instalado. Para um `.deb` de fora do Debian, use `deb_pacote`, `deb_url` e
 `deb_sha256` (veja `10-linuxtoys.ini`); ao atualizar a versão, troque também o SHA-256.
+
+No sistema instalado, a janela abre junto com a sessão enquanto a ação com `destaque = sim`
+(a loja LinuxToys) não estiver instalada. O usuário desliga isso em **Mostrar ao iniciar**.
 
 ## Atalhos
 

@@ -8,6 +8,10 @@ Para criar um ícone novo basta acrescentar um arquivo .ini:
     comando_final              (opcional) comando rodado como root no fim
     arquivo                    (opcional) só conta como instalado se existir
     aviso                      (opcional) orientação mostrada quando termina bem
+    abrir                      (opcional) atalho .desktop que o botão abre
+                               depois de instalado
+    destaque                   (opcional) "sim" põe a ação no topo; enquanto
+                               faltar instalar, a janela abre com a sessão
     deb_pacote, deb_url,       (opcional) pacote de fora do Debian; só é
     deb_sha256                 instalado se o arquivo bater com o SHA-256
 """
@@ -31,6 +35,8 @@ class Acao:
     comando_final: tuple[str, ...]
     arquivo: str | None
     aviso: str | None
+    abrir: str | None
+    destaque: bool
     deb_pacote: str | None
     deb_url: str | None
     deb_sha256: str | None
@@ -64,6 +70,8 @@ def carregar() -> dict[str, Acao]:
             comando_final=tuple(shlex.split(dados.get("comando_final", ""))),
             arquivo=dados.get("arquivo"),
             aviso=dados.get("aviso"),
+            abrir=dados.get("abrir"),
+            destaque=dados.get("destaque") == "sim",
             deb_pacote=dados.get("deb_pacote"),
             deb_url=dados.get("deb_url"),
             deb_sha256=dados.get("deb_sha256"),

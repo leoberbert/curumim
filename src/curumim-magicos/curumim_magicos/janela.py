@@ -1,7 +1,8 @@
 """Janela principal: a lista de ícones mágicos e a tela de progresso."""
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GioUnix, GLib, Gtk
 
+from . import inicio
 from .acoes import DIRETORIO, Acao, carregar
 
 EXECUTAR = str(DIRETORIO.parent / "executar")
@@ -16,15 +17,15 @@ ERRO_PADRAO = "A instalação não terminou. Abra os detalhes abaixo para ver o 
 
 
 class Janela(Adw.ApplicationWindow):
-    def __init__(self, aplicativo: Adw.Application):
+    def __init__(self, aplicativo: Adw.Application, boas_vindas: bool):
         super().__init__(
             application=aplicativo,
             title="Ícones Mágicos",
             default_width=620,
-            default_height=480,
+            default_height=610,
         )
         self.navegacao = Adw.NavigationView()
-        self.navegacao.add(PaginaInicial(self))
+        self.navegacao.add(PaginaInicial(self, boas_vindas))
         self.set_content(self.navegacao)
         self.trabalhando = False
         self.connect("close-request", self._ao_fechar)
@@ -54,7 +55,7 @@ def moldura(conteudo: Gtk.Widget) -> Adw.ToolbarView:
 
 
 class PaginaInicial(Adw.NavigationPage):
-    def __init__(self, janela: Janela):
+    def __init__(self, janela: Janela, boas_vindas: bool):
         super().__init__(title="Ícones Mágicos")
         self.janela = janela
         self.botoes: list[tuple[Acao, Gtk.Button]] = []
@@ -68,28 +69,38 @@ class PaginaInicial(Adw.NavigationPage):
             margin_end=16,
         )
         caixa.append(Gtk.Image(icon_name="curumim", pixel_size=72))
-        caixa.append(Gtk.Label(label="O que vamos fazer hoje?", css_classes=["title-1"]))
-        caixa.append(
-            Gtk.Label(
-                label="Escolha uma opção e deixe o resto com o Curumim.",
-                css_classes=["dim-label"],
-                margin_bottom=16,
-            )
-        )
+        if boas_vindas:
+            titulo = "Bem-vindo ao Curumim"
+            texto = "Instale a loja para ter LibreOffice, jogos e muito mais."
+        else:
+            titulo = "O que vamos fazer hoje?"
+            texto = "Escolha uma opção e deixe o resto com o Curumim."
+        caixa.append(Gtk.Label(label=titulo, css_classes=["title-1"]))
+        caixa.append(Gtk.Label(label=texto, css_classes=["dim-label"], margin_bottom=8))
 
-        lista = Adw.PreferencesGroup()
+        destaque = Adw.PreferencesGroup(title="Comece por aqui")
+        outras = Adw.PreferencesGroup(title="Outras opções")
         for acao in carregar().values():
-            lista.add(self._linha(acao))
-        caixa.append(lista)
+            (destaque if acao.destaque else outras).add(self._linha(acao))
+        caixa.append(destaque)
+        caixa.append(outras)
 
-        self.set_child(
-            moldura(
-                Gtk.ScrolledWindow(
-                    hscrollbar_policy=Gtk.PolicyType.NEVER,
-                    child=Adw.Clamp(maximum_size=560, child=caixa),
-                )
+        visao = moldura(
+            Gtk.ScrolledWindow(
+                hscrollbar_policy=Gtk.PolicyType.NEVER,
+                child=Adw.Clamp(maximum_size=560, child=caixa),
             )
         )
+        self.mostrar = Gtk.CheckButton(
+            label="Mostrar ao iniciar",
+            active=inicio.ativado(),
+            halign=Gtk.Align.CENTER,
+            margin_top=8,
+            margin_bottom=8,
+        )
+        self.mostrar.connect("toggled", lambda caixa: inicio.ativar(caixa.get_active()))
+        visao.add_bottom_bar(self.mostrar)
+        self.set_child(visao)
         # Ao abrir e ao voltar de uma instalação
         self.connect("showing", lambda _pagina: self._atualizar())
 
@@ -99,18 +110,30 @@ class PaginaInicial(Adw.NavigationPage):
             Gtk.Image(icon_name=acao.icone, pixel_size=40, margin_top=10, margin_bottom=10)
         )
         botao = Gtk.Button(valign=Gtk.Align.CENTER)
-        botao.connect("clicked", lambda _botao: self.janela.executar(acao))
+        botao.connect("clicked", lambda botao: self._ao_clicar(acao, botao))
         linha.add_suffix(botao)
         linha.set_activatable_widget(botao)
         self.botoes.append((acao, botao))
         return linha
 
+    def _ao_clicar(self, acao: Acao, botao: Gtk.Button) -> None:
+        if acao.abrir and acao.instalada():
+            contexto = botao.get_display().get_app_launch_context()
+            GioUnix.DesktopAppInfo.new(acao.abrir).launch(None, contexto)
+        else:
+            self.janela.executar(acao)
+
     def _atualizar(self) -> None:
         for acao, botao in self.botoes:
             instalada = acao.instalada()
-            botao.set_label("Pronto" if instalada else "Instalar")
-            botao.set_sensitive(not instalada)
-            botao.set_css_classes(["pill"] if instalada else ["pill", "suggested-action"])
+            if not instalada:
+                botao.set_label("Instalar")
+            else:
+                botao.set_label("Abrir" if acao.abrir else "Pronto")
+            botao.set_sensitive(not instalada or acao.abrir is not None)
+            botao.set_css_classes(["pill", "suggested-action"] if acao.destaque else ["pill"])
+        # Sem efeito no live e depois da loja instalada: não oferece a escolha
+        self.mostrar.set_visible(inicio.disponivel())
 
 
 class PaginaProgresso(Adw.NavigationPage):
