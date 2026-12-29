@@ -15,8 +15,7 @@ do pendrive, sem instalar, e pode ser instalado no computador em **menos de dois
 | --- | --- |
 | ![Menu de aplicativos](docs/imagens/menu.webp) Menu de aplicativos | ![Ícones Mágicos](docs/imagens/icones-magicos.webp) Ícones Mágicos |
 | ![Ajustes no modo escuro](docs/imagens/modo-escuro.webp) Ajustes, no modo escuro | ![Instalador](docs/imagens/instalador.webp) Instalador |
-
-![Tela de entrada](docs/imagens/tela-de-entrada.webp)
+| ![Tela de entrada](docs/imagens/tela-de-entrada.webp) Tela de entrada | ![Instalar ao lado do Windows](docs/imagens/ao-lado-do-windows.webp) Instalação ao lado do Windows |
 
 ## Gerar a ISO no Arch Linux
 
@@ -42,7 +41,24 @@ memória, o que é bem mais rápido do que em disco.
 | `CURUMIM_ENGINE=docker ./scripts/build.sh` | Força um dos motores |
 | `CURUMIM_MIRROR=http://ftp.br.debian.org/debian/ ./scripts/build.sh` | Usa outro espelho no build |
 
+## Lançar uma versão
+
+No GitHub, abra **Actions > Gerar release > Run workflow** e informe a versão (`0.2`, `1.0.1`
+ou `1.0-beta1`). O resto é automático: a versão é gravada nos arquivos, a ISO é gerada e
+testada em BIOS e UEFI, e só então saem o commit, a tag `v0.2` e a release com a ISO, o
+SHA-256 e a lista de pacotes. Versões com `-alfa`, `-beta` ou `-rc` saem como pré-lançamento.
+
+Não envie commits para a `main` durante a geração: a gravação da versão seria recusada. Se algo
+falhar, a tag é desfeita e basta executar de novo.
+
+Com o GitHub CLI: `gh workflow run release.yml -f versao=0.2`
+
+Para mudar a versão só no seu computador, use `./scripts/definir-versao.sh 0.2`.
+
 ## Testar no QEMU
+
+`./scripts/testar-iso.sh` inicia a ISO sem janela, em BIOS e UEFI, e confere se a área de
+trabalho abre sem falhas. Para usá-la em uma janela:
 
 ```bash
 sudo pacman -S qemu-desktop edk2-ovmf
@@ -75,7 +91,8 @@ A lógica está em `curumim-sessao`. Para ver o que foi decidido:
 
 ```
 Containerfile             ambiente de build (Debian + live-build)
-VERSION                   versão usada no nome da ISO e no sistema
+VERSION                   versão usada no nome da ISO, no sistema e no instalador
+.github/workflows/        geração automática da release
 auto/config               opções do live-build
 assets/                   artes em SVG, convertidas durante o build
 docs/imagens/             capturas de tela deste README
@@ -90,7 +107,7 @@ config/
     usr/share/curumim/    cores dos modos claro e escuro, manual
     usr/bin/curumim-*     sessão, papel de parede, captura, ajustes, monitor e outros
 src/curumim-magicos/      aplicativo dos Ícones Mágicos
-scripts/                  build.sh e run-qemu.sh
+scripts/                  build, versão e testes em máquina virtual
 ```
 
 ## Aparência
@@ -131,7 +148,8 @@ Para oferecer mais opções de fundo, coloque um SVG em `assets/fundos/`.
 ## Instalador
 
 O ícone **Instalar** da sessão live abre o [Calamares](https://calamares.io) do Debian com a
-configuração em `etc/calamares/`. A instalação funciona sem internet, em BIOS e em UEFI.
+configuração em `etc/calamares/`. A instalação funciona sem internet, em BIOS e em UEFI, no
+disco inteiro ou ao lado do Windows.
 
 O passo próprio do Curumim, `usr/lib/calamares/modules/curumim/main.py`, remove o que é só do
 live, gera o initramfs e instala o GRUB. O `grub-pc` e o `grub-efi-amd64` não podem conviver
@@ -154,6 +172,22 @@ Medido uma vez, em 29/12/2026, com a versão 0.1 em uma máquina virtual (BIOS, 
 um Xeon E5-2640 v3, 4 GB de RAM e disco virtual em SSD NVMe), apagando o disco inteiro. O
 tempo para responder às perguntas do instalador não entra na conta. Com pendrive lento ou HD,
 espere mais.
+
+## Driver da NVIDIA
+
+A ISO usa o driver livre (`nouveau`). No sistema instalado, os Ícones Mágicos oferecem o driver
+oficial quando há uma placa compatível com a versão do Debian 13 (550); a lista está em
+`src/curumim-magicos/dados/nvidia.ids`. Tudo é baixado da internet.
+
+Com Secure Boot, a chave que assina o driver precisa ser autorizada uma vez. Ao reiniciar,
+aparece uma tela azul por 10 segundos:
+
+1. aperte uma tecla e escolha **Enroll MOK**, **Continue** e **Yes**;
+2. digite a senha `curumim` e escolha **Reboot**.
+
+Perdeu a tela? Clique em **Instalar** de novo e reinicie. Se o driver não carregar, o
+`curumim-video-reserva.service` volta ao `nouveau`, para o computador não ficar sem tela
+gráfica.
 
 ## Criar um Ícone Mágico
 

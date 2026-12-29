@@ -61,7 +61,8 @@ export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/
 
 esperar_video
 
-if grep -qw 'curumim.video=seguro' /proc/cmdline; then
+# Quem instalou pelo vídeo seguro o deixa de usar quando o driver da NVIDIA funciona
+if [ ! -e /var/lib/curumim/nvidia-pronto ] && grep -qw 'curumim.video=seguro' /proc/cmdline; then
 	video_seguro "pedido no menu de boot"
 elif sem_aceleracao; then
 	video_seguro "nenhuma GPU com aceleração"

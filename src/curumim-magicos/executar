@@ -6,6 +6,7 @@ escreve em stdout o log do apt misturado a linhas de controle:
 
     @@etapa:<texto>
     @@progresso:<0.0 a 1.0>:<texto>
+    @@aviso:<texto>              orientação final, no lugar da do catálogo
 """
 
 import hashlib
@@ -96,6 +97,15 @@ def apt(*argumentos: str) -> int:
     return codigo
 
 
+def ativar_componente(nome: str) -> None:
+    """Acrescenta uma área do Debian (non-free) às fontes do apt."""
+    Path(f"/etc/apt/sources.list.d/curumim-{nome}.list").write_text(
+        f"deb http://deb.debian.org/debian/ trixie {nome}\n"
+        f"deb http://deb.debian.org/debian/ trixie-updates {nome}\n"
+        f"deb http://security.debian.org/ trixie-security {nome}\n"
+    )
+
+
 def instalar_deb(url: str, sha256: str) -> int:
     """Baixa e instala um .deb externo, só se for exatamente o arquivo esperado."""
     with tempfile.TemporaryDirectory() as pasta:
@@ -133,6 +143,8 @@ def main() -> int:
     if rodar("dpkg", "--configure", "-a") != 0:
         return ERRO_INSTALACAO
 
+    if acao.componente:
+        ativar_componente(acao.componente)
     emitir("@@etapa:Consultando a lista de programas")
     if apt("update") != 0:
         return ERRO_REDE
@@ -149,8 +161,9 @@ def main() -> int:
 
     if acao.comando_final:
         emitir("@@etapa:Últimos ajustes")
-        if rodar(*acao.comando_final) != 0:
-            return ERRO_REDE
+        codigo = rodar(*acao.comando_final)
+        if codigo != 0:
+            return ERRO_INSTALACAO if codigo == ERRO_INSTALACAO else ERRO_REDE
 
     # Na sessão live os .deb baixados ocupariam RAM
     rodar("apt-get", "clean")

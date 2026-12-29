@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from . import sistema
 from .acoes import carregar
 
 OPCAO = "--inicio"
@@ -24,7 +25,7 @@ def ativar(sim: bool) -> None:
 
 def disponivel() -> bool:
     """No live, o que se instala some ao desligar: ali a janela não abre sozinha."""
-    if "boot=live" in Path("/proc/cmdline").read_text().split():
+    if sistema.e_live():
         return False
     return any(acao.destaque and not acao.instalada() for acao in carregar().values())
 

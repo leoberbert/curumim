@@ -1,0 +1,9 @@
+[Unit]
+Description=Driver de vídeo livre, se o da NVIDIA não carregar
+ConditionPathExists=/etc/modprobe.d/curumim-nvidia.conf
+After=systemd-udev-trigger.service
+Before=greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/curumim/video-reserva

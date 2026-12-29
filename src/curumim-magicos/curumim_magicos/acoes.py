@@ -6,6 +6,9 @@ Para criar um ícone novo basta acrescentar um arquivo .ini:
     titulo, descricao, icone   o que aparece na janela
     pacotes                    pacotes Debian, separados por espaço
     comando_final              (opcional) comando rodado como root no fim
+    exige                      (opcional) "nvidia": só aparece no sistema
+                               instalado e com uma placa compatível
+    componente                 (opcional) área do repositório Debian a ativar
     arquivo                    (opcional) só conta como instalado se existir
     aviso                      (opcional) orientação mostrada quando termina bem
     abrir                      (opcional) atalho .desktop que o botão abre
@@ -22,6 +25,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import sistema
+
 DIRETORIO = Path(__file__).resolve().parent.parent / "acoes"
 
 
@@ -33,6 +38,8 @@ class Acao:
     icone: str
     pacotes: tuple[str, ...]
     comando_final: tuple[str, ...]
+    exige: str | None
+    componente: str | None
     arquivo: str | None
     aviso: str | None
     abrir: str | None
@@ -40,6 +47,10 @@ class Acao:
     deb_pacote: str | None
     deb_url: str | None
     deb_sha256: str | None
+
+    def disponivel(self) -> bool:
+        # O driver só passa a valer ao reiniciar, e o live esquece tudo
+        return self.exige != "nvidia" or (not sistema.e_live() and sistema.tem_nvidia())
 
     def instalada(self) -> bool:
         if self.arquivo and not Path(self.arquivo).exists():
@@ -68,6 +79,8 @@ def carregar() -> dict[str, Acao]:
             icone=dados["icone"],
             pacotes=tuple(dados["pacotes"].split()),
             comando_final=tuple(shlex.split(dados.get("comando_final", ""))),
+            exige=dados.get("exige"),
+            componente=dados.get("componente"),
             arquivo=dados.get("arquivo"),
             aviso=dados.get("aviso"),
             abrir=dados.get("abrir"),

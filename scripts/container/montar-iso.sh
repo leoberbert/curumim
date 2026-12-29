@@ -89,6 +89,12 @@ echo "$VERSAO" >"$INCLUDES/usr/lib/curumim/versao"
 # As permissões do checkout (umask do host) não devem vazar para a ISO.
 chmod -R u=rwX,go=rX config
 
+# O xorriso altera este arquivo depois das somas, e "Verificar o pendrive" falharia.
+# O live-build só conhece o nome antigo dele.
+SOMAS=/usr/lib/live/build/binary_checksums
+sed -i 's|boot/grub/stage2_eltorito|boot/grub/grub_eltorito|' "$SOMAS"
+grep -q 'boot/grub/grub_eltorito' "$SOMAS"
+
 # Blocos maiores que os 128 KB padrão: 67 MB a menos na ISO
 export MKSQUASHFS_OPTIONS="-b 1M"
 

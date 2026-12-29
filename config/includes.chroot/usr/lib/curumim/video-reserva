@@ -1,0 +1,10 @@
+#!/bin/sh
+# O driver da NVIDIA bloqueia o nouveau. Se ele próprio não carregar (chave do
+# Secure Boot não autorizada, por exemplo), não haveria nenhuma tela gráfica.
+udevadm settle --timeout=20
+# Só a placa NVIDIA conta: pode haver também o vídeo integrado
+grep -qs 0x10de /sys/class/drm/card*/device/vendor && exit 0
+echo "O driver da NVIDIA não carregou; usando o nouveau"
+# Os Ícones Mágicos voltam a oferecer a instalação, que refaz a autorização
+rm -f /var/lib/curumim/nvidia-pronto
+modprobe nouveau

@@ -22,7 +22,7 @@ class Janela(Adw.ApplicationWindow):
             application=aplicativo,
             title="Ícones Mágicos",
             default_width=620,
-            default_height=610,
+            default_height=660,
         )
         self.navegacao = Adw.NavigationView()
         self.navegacao.add(PaginaInicial(self, boas_vindas))
@@ -81,7 +81,8 @@ class PaginaInicial(Adw.NavigationPage):
         destaque = Adw.PreferencesGroup(title="Comece por aqui")
         outras = Adw.PreferencesGroup(title="Outras opções")
         for acao in carregar().values():
-            (destaque if acao.destaque else outras).add(self._linha(acao))
+            if acao.disponivel():
+                (destaque if acao.destaque else outras).add(self._linha(acao))
         caixa.append(destaque)
         caixa.append(outras)
 
@@ -141,6 +142,7 @@ class PaginaProgresso(Adw.NavigationPage):
         super().__init__(title=acao.titulo, can_pop=False)
         self.janela = janela
         self.acao = acao
+        self.aviso = acao.aviso
 
         self.imagem = Gtk.Image(icon_name=acao.icone, pixel_size=88)
         self.titulo = Gtk.Label(label="Preparando…", css_classes=["title-2"], wrap=True)
@@ -226,6 +228,8 @@ class PaginaProgresso(Adw.NavigationPage):
         if linha.startswith("@@etapa:"):
             self.titulo.set_label(linha.removeprefix("@@etapa:") + "…")
             self.detalhe.set_label("")
+        elif linha.startswith("@@aviso:"):
+            self.aviso = linha.removeprefix("@@aviso:")
         elif linha.startswith("@@progresso:"):
             fracao, _, texto = linha.removeprefix("@@progresso:").partition(":")
             self.barra.set_fraction(float(fracao))
@@ -246,7 +250,7 @@ class PaginaProgresso(Adw.NavigationPage):
             self.imagem.set_from_icon_name("emblem-default")
             self.titulo.set_label("Prontinho!")
             self.detalhe.set_label(
-                self.acao.aviso or f"{self.acao.titulo}: concluído com sucesso."
+                self.aviso or f"{self.acao.titulo}: concluído com sucesso."
             )
             self.barra.set_fraction(1.0)
         else:

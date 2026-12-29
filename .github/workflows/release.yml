@@ -1,0 +1,99 @@
+name: Gerar release
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão (exemplos: 0.2, 1.0.1, 1.0-beta1)"
+        required: true
+        type: string
+      rascunho:
+        description: "Só rascunho: revisar antes de publicar"
+        type: boolean
+        default: false
+
+concurrency: release
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  VERSAO: ${{ inputs.versao }}
+
+jobs:
+  release:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Definir a versão nos arquivos
+        run: |
+          ./scripts/definir-versao.sh "$VERSAO"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSAO"; then
+            echo "::error::A versão $VERSAO já foi lançada"
+            exit 1
+          fi
+
+      - name: Liberar espaço em disco
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+
+      - name: Gerar a ISO
+        env:
+          CURUMIM_ENGINE: docker
+          CURUMIM_EM_DISCO: "1"
+        run: ./scripts/build.sh
+
+      - name: Testar a ISO em BIOS e UEFI
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf xorriso
+          sudo chmod 666 /dev/kvm || true
+          ./scripts/testar-iso.sh
+
+      - name: Gravar a versão e criar a tag
+        id: tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION README.md
+          git diff --cached --quiet || git commit -m "Versão $VERSAO"
+          git tag "v$VERSAO"
+          git push --atomic origin "HEAD:$GITHUB_REF_NAME" "v$VERSAO"
+
+      - name: Publicar a release
+        env:
+          RASCUNHO: ${{ inputs.rascunho }}
+        run: |
+          iso="curumim-$VERSAO-amd64.iso"
+          cat >notas.md <<FIM
+          **[Baixar a ISO](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSAO/$iso)** ($(($(stat -c %s "dist/$iso") / 1000000)) MB)
+
+          Grave em um pendrive e inicie o computador por ele. Dá para testar sem instalar.
+          Na sessão live, o usuário é \`curumim\` e a senha é \`live\`.
+
+          SHA-256: \`$(cut -d' ' -f1 "dist/$iso.sha256")\`
+          FIM
+          opcoes=()
+          [[ "$VERSAO" == *-* ]] && opcoes+=(--prerelease)
+          [ "$RASCUNHO" = true ] && opcoes+=(--draft)
+          gh release create "v$VERSAO" --verify-tag --title "Curumim Linux $VERSAO" \
+            --notes-file notas.md --generate-notes "${opcoes[@]}" \
+            "dist/$iso" "dist/$iso.sha256" "dist/curumim-$VERSAO-amd64.pacotes"
+
+      # Sem isto, uma nova tentativa pararia em "já foi lançada"
+      - name: Desfazer a tag se a publicação falhou
+        if: (failure() || cancelled()) && steps.tag.outcome == 'success'
+        run: |
+          gh release delete "v$VERSAO" --yes || true
+          git push --delete origin "v$VERSAO"
+
+      - name: Guardar o log do build
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log
+          path: dist/build.log
+          if-no-files-found: ignore

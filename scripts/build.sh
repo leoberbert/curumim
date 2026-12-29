@@ -20,6 +20,7 @@ uso() {
 	Variáveis:
 	  CURUMIM_ENGINE=podman|docker   força o motor (padrão: podman, depois docker)
 	  CURUMIM_MIRROR=URL             espelho Debian usado durante o build
+	  CURUMIM_EM_DISCO=1             não monta em RAM, mesmo que haja de sobra
 	FIM
 }
 
@@ -94,17 +95,20 @@ ARGS=(
 	-e "DONO=$(id -u):$(id -g)"
 	-v "$RAIZ:/src:ro"
 	-v "$RAIZ/dist:/saida"
-	-v "$CACHE:/obra/cache$OPCOES_VOLUME"
 )
 
 # O squashfs já usa todos os núcleos; a etapa lenta é o dpkg, que é serial e
 # espera o disco a cada arquivo. Em RAM essa espera some.
 RAM_GB="$(awk '/^MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo)"
-if [ "$RAM_GB" -ge "$RAM_MINIMA_GB" ]; then
+if [ -z "${CURUMIM_EM_DISCO:-}" ] && [ "$RAM_GB" -ge "$RAM_MINIMA_GB" ]; then
 	echo "==> Montando em RAM (${RAM_GB} GB livres), $(nproc) núcleos"
-	ARGS+=(--tmpfs "/obra:rw,exec,dev,suid,size=${RAM_MINIMA_GB}g")
+	ARGS+=(
+		--tmpfs "/obra:rw,exec,dev,suid,size=${RAM_MINIMA_GB}g"
+		-v "$CACHE:/obra/cache$OPCOES_VOLUME"
+	)
 else
 	echo "==> Montando em disco (${RAM_GB} GB de RAM livres), $(nproc) núcleos"
+	# O cache fica no mesmo volume: o live-build cria links entre os dois
 	ARGS+=(-v "$OBRA:/obra$OPCOES_VOLUME")
 fi
 [ -t 0 ] && [ -t 1 ] && ARGS+=(-it)

@@ -1,0 +1,43 @@
+#!/bin/sh
+# Depois de instalar o driver da NVIDIA: confere o módulo, prepara o Wayland e,
+# com Secure Boot, registra a chave que assina o módulo.
+FALHA=11
+CHAVE=/var/lib/dkms/mok.pub
+
+kernel=$(linux-version list | linux-version sort | tail -n 1)
+if ! modinfo -k "$kernel" nvidia-current >/dev/null 2>&1; then
+	echo "O módulo da NVIDIA não foi compilado para o kernel $kernel."
+	exit $FALHA
+fi
+
+if mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled' &&
+	! mokutil --test-key "$CHAVE" | grep -q 'already enrolled'; then
+	senha=$(mktemp)
+	mokutil --generate-hash=curumim >"$senha"
+	mokutil --import "$CHAVE" --hash-file "$senha" || { rm "$senha"; exit $FALHA; }
+	rm "$senha"
+	echo "@@aviso:Falta autorizar o driver. Anote: ao reiniciar, aparece uma tela azul por 10 segundos. Aperte uma tecla e escolha Enroll MOK, Continue e Yes. Digite a senha curumim e escolha Reboot."
+fi
+
+# Se o driver não compilar em um kernel futuro, o hook do DKMS deixaria o kernel sem
+# initrd e o apt travado. Com o aviso no lugar do erro, o video-reserva cobre a falta.
+for pasta in postinst.d header_postinst.d; do
+	hook=/etc/kernel/$pasta/dkms
+	original=/usr/lib/curumim-magicos/dkms-$pasta
+	dpkg-divert --quiet --local --rename --divert "$original" --add "$hook" || exit $FALHA
+	cat >"$hook" <<-FIM
+	#!/bin/sh
+	"$original" "\$@" || echo "O driver da NVIDIA não compilou para este kernel" >&2
+	FIM
+	chmod 755 "$hook"
+done
+
+# modeset: sem ele o driver não oferece a tela ao Wayland. As outras opções guardam a
+# memória de vídeo ao suspender. O arquivo também ativa o curumim-video-reserva.service.
+cat >/etc/modprobe.d/curumim-nvidia.conf <<FIM
+options nvidia-current-drm modeset=1
+options nvidia-current NVreg_PreserveVideoMemoryAllocations=1 NVreg_TemporaryFilePath=/var/tmp
+FIM
+# Apagado pelo video-reserva se o driver não carregar: o botão volta a "Instalar"
+mkdir -p /var/lib/curumim
+touch /var/lib/curumim/nvidia-pronto
