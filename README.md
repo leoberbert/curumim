@@ -10,6 +10,7 @@ Debian leve, bonito e fácil de usar, em português
 
 <a href="https://github.com/leoberbert/curumim/releases"><img src="docs/imagens/baixar.svg" alt="Baixar o Curumim" width="340"></a>
 
+[![Release](https://img.shields.io/github/v/tag/leoberbert/curumim?label=release&color=1266ad&labelColor=2E3440)](https://github.com/leoberbert/curumim/releases)
 [![Gerar release](https://github.com/leoberbert/curumim/actions/workflows/release.yml/badge.svg)](https://github.com/leoberbert/curumim/actions/workflows/release.yml)
 ![Debian 13](https://img.shields.io/badge/Debian-13%20trixie-4C566A?logo=debian&logoColor=white&labelColor=2E3440)
 ![Wayland](https://img.shields.io/badge/Wayland-Labwc-4C566A?logo=wayland&logoColor=white&labelColor=2E3440)
