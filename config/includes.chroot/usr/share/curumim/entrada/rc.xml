@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- Compositor da tela de entrada. Sem atalhos: os padrões do Labwc abririam um
+     terminal antes de alguém digitar a senha. -->
+<labwc_config>
+  <theme><name>Curumim</name></theme>
+  <keyboard>
+    <keybind key="XF86_Launch9"><action name="None" /></keybind>
+  </keyboard>
+  <mouse>
+    <context name="Client">
+      <mousebind button="Left" action="Press"><action name="Focus" /></mousebind>
+    </context>
+  </mouse>
+</labwc_config>

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Guarda na ISO os pacotes do GRUB que o instalador escolhe conforme o computador
+# (BIOS ou UEFI), para instalar sem internet.
+set -e
+
+mkdir -p /usr/lib/curumim/grub
+cd /usr/lib/curumim/grub
+apt-get download grub-pc grub-efi-amd64
+chmod 644 ./*.deb

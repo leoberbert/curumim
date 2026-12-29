@@ -1,0 +1,48 @@
+/* Aparência do instalador, no modo claro do Curumim */
+* { font-family: "Inter"; font-size: 10pt; }
+
+#mainApp, QDialog, QMessageBox { background: #f1f6fb; }
+QWidget { color: #14324f; }
+#sidebarApp { background: #0d2a47; }
+#sidebarApp QLabel, #sidebarApp QWidget { color: #c5daee; }
+#sidebarApp QListView { background: transparent; border: none; border-radius: 0; padding: 0; }
+#sidebarApp QPushButton { background: transparent; color: #7fa6c8; border-radius: 0; }
+#sidebarApp QPushButton:hover { color: #ffffff; }
+QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }
+
+QPushButton {
+    background: #dcebf8;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 18px;
+    min-height: 18px;
+}
+QPushButton:hover { background: #c6dff4; }
+QPushButton:pressed { background: #a9cfee; }
+QPushButton:disabled { background: #e6edf4; color: #93a7ba; }
+QPushButton:default, #view-button-next { background: #1c7fc4; color: #ffffff; }
+QPushButton:default:hover, #view-button-next:hover { background: #2a90d6; }
+#view-button-next:disabled { background: #b5cde0; color: #f1f6fb; }
+
+QLineEdit, QComboBox, QListView, QTreeView, QTextEdit, QPlainTextEdit {
+    background: #ffffff;
+    border: 1px solid #bdd3e6;
+    border-radius: 8px;
+    padding: 5px 8px;
+    selection-background-color: #1c7fc4;
+    selection-color: #ffffff;
+}
+QLineEdit:focus, QComboBox:focus { border-color: #1c7fc4; }
+QComboBox QAbstractItemView { background: #ffffff; border: 1px solid #bdd3e6; }
+
+QProgressBar {
+    background: #d5e4f1;
+    border: none;
+    border-radius: 6px;
+    min-height: 12px;
+    max-height: 12px;
+    text-align: center;
+    color: transparent;
+}
+QProgressBar::chunk { background: #1c9fd8; border-radius: 6px; }
+QToolTip { background: #0d2a47; color: #ffffff; border: none; padding: 6px; }

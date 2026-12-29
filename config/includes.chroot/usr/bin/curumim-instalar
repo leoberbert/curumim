@@ -1,0 +1,35 @@
+#!/bin/sh
+# Abre o instalador, só na sessão live (onde o sudo não pede senha).
+
+if pgrep -x calamares >/dev/null; then
+	notify-send -i system-os-installer "Instalador" "O instalador já está aberto."
+	exit
+fi
+
+# Partição EFI em algum disco que não seja o próprio pendrive
+tem_uefi() {
+	midia=$(findmnt -no SOURCE /run/live/medium)
+	pai=$(lsblk -no PKNAME "$midia" 2>/dev/null | head -n 1)
+	lsblk -rno PKNAME,PARTTYPE |
+		grep -i ' c12a7328-f81f-11d2-ba4b-00a0c93ec93b$' |
+		grep -qv "^${pai:-nenhum} "
+}
+if [ ! -d /sys/firmware/efi ] && tem_uefi; then
+	/usr/lib/curumim/aviso-modo-boot || exit
+fi
+
+# As partições recém-criadas não devem ser montadas sozinhas durante a instalação
+echo 'SUBSYSTEM=="block", ENV{UDISKS_AUTO}="0"' |
+	sudo tee /run/udev/rules.d/90-curumim-instalar.rules >/dev/null
+sudo udevadm control --reload
+# O fstab da sessão live confunde o particionador
+sudo rm -f /etc/fstab
+
+# O instalador roda como root pelo Xwayland, que só aceita o usuário da sessão
+xhost +SI:localuser:root >/dev/null
+sudo systemd-inhibit --what=sleep:idle:handle-lid-switch --who=Curumim --why="Instalando o sistema" \
+	env DISPLAY="$DISPLAY" LANG="$LANG" QT_QPA_PLATFORM=xcb calamares
+xhost -SI:localuser:root >/dev/null
+
+sudo rm -f /run/udev/rules.d/90-curumim-instalar.rules
+sudo udevadm control --reload

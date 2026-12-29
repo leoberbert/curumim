@@ -1,0 +1,6 @@
+# Instalador (configuração em /etc/calamares) e o que ele usa.
+# O último passo da instalação remove tudo isto do sistema instalado.
+calamares
+rsync
+squashfs-tools
+qt6-translations-l10n

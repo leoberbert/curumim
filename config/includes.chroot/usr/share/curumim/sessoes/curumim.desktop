@@ -1,0 +1,6 @@
+# Única sessão da tela de entrada. Name e Exec são iguais de propósito: na
+# primeira vez, o nwg-hello procura a sessão pelo nome no lugar do comando.
+[Desktop Entry]
+Type=Application
+Name=curumim-sessao
+Exec=curumim-sessao

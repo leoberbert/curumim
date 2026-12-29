@@ -1,0 +1,36 @@
+---
+componentName: curumim
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,600px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+  productName: "Curumim Linux"
+  shortProductName: "Curumim"
+  version: "@VERSAO@"
+  shortVersion: "@VERSAO@"
+  versionedName: "Curumim Linux @VERSAO@"
+  shortVersionedName: "Curumim @VERSAO@"
+  bootloaderEntryName: "Curumim"
+  productUrl: "https://github.com/leoberbert/curumim"
+
+# Geradas de assets/ por scripts/container/montar-iso.sh
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "boas-vindas.png"
+
+# Imagens, e não QML, para não trazer mais pacotes à ISO
+slideshowAPI: 1
+slideshow: [ "slide1.png", "slide2.png", "slide3.png" ]
+
+style:
+  SidebarBackground: "#0d2a47"
+  SidebarText: "#c5daee"
+  SidebarTextCurrent: "#ffffff"
+  SidebarBackgroundCurrent: "#1c6fae"

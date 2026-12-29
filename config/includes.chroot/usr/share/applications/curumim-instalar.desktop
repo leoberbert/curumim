@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar o Curumim
+GenericName=Instalador
+Comment=Instala o Curumim no computador
+Exec=curumim-instalar
+Icon=system-os-installer
+Categories=System;
+Keywords=instalar;disco;hd;ssd;
+StartupNotify=false

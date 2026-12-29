@@ -1,0 +1,15 @@
+{
+  "session_dirs": ["/usr/share/curumim/sessoes"],
+  "custom_sessions": [],
+  "delay_secs": 0,
+  "gtk-theme": "adw-gtk3",
+  "gtk-icon-theme": "Papirus",
+  "gtk-cursor-theme": "Bibata-Modern-Ice",
+  "prefer-dark-theme": false,
+  "template-name": "curumim.glade",
+  "time-format": "%H:%M",
+  "date-format": "%A, %d de %B",
+  "lang": "pt_BR",
+  "cmd-reboot": "systemctl reboot --no-wall",
+  "cmd-poweroff": "systemctl poweroff --no-wall"
+}

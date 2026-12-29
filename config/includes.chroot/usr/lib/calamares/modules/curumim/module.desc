@@ -1,0 +1,6 @@
+# Último passo da instalação: transforma a cópia do live em um sistema comum.
+---
+type: job
+name: curumim
+interface: python
+script: main.py

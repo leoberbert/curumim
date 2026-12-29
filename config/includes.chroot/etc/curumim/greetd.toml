@@ -8,5 +8,5 @@ command = "curumim-sessao"
 user = "curumim"
 
 [default_session]
-command = "tuigreet --time --remember --asterisks --greeting 'Curumim Linux  -  usuário: curumim  -  senha: live' --cmd curumim-sessao"
+command = "curumim-sessao entrada"
 user = "_greetd"

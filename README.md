@@ -5,8 +5,18 @@ português e com Wayland. Este repositório gera a ISO.
 
 **Versão 0.1:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
 texto, PDF, imagens, vídeo, compactador e particionador. A loja LinuxToys (com
-LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágicos*. Roda como sistema live; ainda não tem
-instalador.
+LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágicos*. Roda direto
+do pendrive, sem instalar, e pode ser instalado no computador em **cerca de um minuto e
+meio** ([veja a medição](#tempo-de-instalação)).
+
+![Área de trabalho do Curumim](docs/imagens/area-de-trabalho.webp)
+
+| | |
+| --- | --- |
+| ![Menu de aplicativos](docs/imagens/menu.webp) Menu de aplicativos | ![Ícones Mágicos](docs/imagens/icones-magicos.webp) Ícones Mágicos |
+| ![Ajustes no modo escuro](docs/imagens/modo-escuro.webp) Ajustes, no modo escuro | ![Instalador](docs/imagens/instalador.webp) Instalador |
+
+![Tela de entrada](docs/imagens/tela-de-entrada.webp)
 
 ## Gerar a ISO no Arch Linux
 
@@ -68,12 +78,15 @@ Containerfile             ambiente de build (Debian + live-build)
 VERSION                   versão usada no nome da ISO e no sistema
 auto/config               opções do live-build
 assets/                   artes em SVG, convertidas durante o build
+docs/imagens/             capturas de tela deste README
 config/
   package-lists/          pacotes, separados por assunto
   hooks/normal/           ajustes finais dentro do sistema
   bootloaders/grub-pc/    menu de boot (BIOS e UEFI)
   includes.chroot/        arquivos copiados para o sistema
     etc/skel/.config/     Labwc, Waybar, Fuzzel, foot e mako
+    etc/calamares/        instalador: páginas, textos e aparência
+    etc/nwg-hello/        tela de entrada
     usr/share/curumim/    cores dos modos claro e escuro, manual
     usr/bin/curumim-*     sessão, papel de parede, captura, ajustes, monitor e outros
 src/curumim-magicos/      aplicativo dos Ícones Mágicos
@@ -115,6 +128,33 @@ magick assets/papel-de-parede.png -virtual-pixel mirror \
 
 Para oferecer mais opções de fundo, coloque um SVG em `assets/fundos/`.
 
+## Instalador
+
+O ícone **Instalar** da sessão live abre o [Calamares](https://calamares.io) do Debian com a
+configuração em `etc/calamares/`. A instalação funciona sem internet, em BIOS e em UEFI.
+
+O passo próprio do Curumim, `usr/lib/calamares/modules/curumim/main.py`, remove o que é só do
+live, gera o initramfs e instala o GRUB. O `grub-pc` e o `grub-efi-amd64` não podem conviver
+no mesmo sistema; por isso o hook `0200-instalador` guarda os dois na ISO e o instalador usa
+o que servir. No menu da UEFI, a entrada aparece como `debian`: é a pasta que o GRUB assinado
+do Debian exige para o Secure Boot.
+
+O registro fica em `/var/log/curumim-instalacao.log` no sistema instalado.
+
+### Tempo de instalação
+
+| Etapa | Tempo |
+| --- | --- |
+| Ligar pela ISO até a área de trabalho | 28 s |
+| **Instalar, de "Instalar Agora" até "Tudo pronto"** | **1 min 28 s** |
+| Reiniciar até a tela de entrada | 17 s |
+| Da senha até a área de trabalho | 4 s |
+
+Medido uma vez, em 29/12/2026, com a versão 0.1 em uma máquina virtual (BIOS, 4 núcleos de
+um Xeon E5-2640 v3, 4 GB de RAM e disco virtual em SSD NVMe), apagando o disco inteiro. O
+tempo para responder às perguntas do instalador não entra na conta. Com pendrive lento ou HD,
+espere mais.
+
 ## Criar um Ícone Mágico
 
 Adicione um arquivo em `src/curumim-magicos/acoes/`; não é preciso programar:
@@ -152,6 +192,9 @@ O Curumim é uma homenagem ao [Kurumin](https://pt.wikipedia.org/wiki/Kurumin), 
 Carlos E. Morimoto. O pinguim guerreiro do papel de parede é inspirado no mascote daquele
 projeto. **Pendente antes de publicar a ISO:** confirmar os direitos dessa arte, que não
 está coberta pela licença deste repositório.
+
+O aviso de modo de boot e o registro da instalação seguem ideias do
+[biglinux-livecd](https://github.com/biglinux/biglinux-livecd).
 
 O ícone "Instalar Loja LinuxToys" baixa o [LinuxToys](https://linux.toys), projeto
 independente de Victor Gregory (psygreg) com licença própria (GSPL). O programa não faz

@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+"""Avisa que o computador usa UEFI, mas o pendrive iniciou no modo antigo (BIOS).
+
+Instalar assim costuma terminar em um sistema que não inicia. Sai com 0 se a
+pessoa quiser continuar mesmo assim.
+"""
+
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+aviso = Gtk.MessageDialog(
+    message_type=Gtk.MessageType.WARNING,
+    text="O pendrive iniciou no modo antigo (BIOS)",
+    secondary_text=(
+        "Este computador já tem um sistema instalado no modo UEFI. Se você continuar, "
+        "o Curumim pode não iniciar depois de instalado.\n\n"
+        "O melhor é reiniciar, abrir o menu de boot do computador e escolher a opção do "
+        "pendrive que começa com “UEFI”."
+    ),
+)
+aviso.set_title("Instalar o Curumim")
+aviso.add_button("Continuar mesmo assim", Gtk.ResponseType.OK)
+aviso.add_button("Fechar", Gtk.ResponseType.CANCEL)
+aviso.set_default_response(Gtk.ResponseType.CANCEL)
+sys.exit(0 if aviso.run() == Gtk.ResponseType.OK else 1)

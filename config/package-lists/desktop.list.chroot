@@ -1,5 +1,7 @@
 # Login e compositor
 greetd
+nwg-hello
+# Reserva, em modo texto, se a tela de login gráfica falhar
 tuigreet
 labwc
 xwayland

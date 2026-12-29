@@ -50,10 +50,23 @@ tela_de_bloqueio() {
 	rm -r "$pasta"
 }
 tela_de_bloqueio "Digite sua senha e tecle Enter" bloqueio.png
+tela_de_bloqueio "" entrada.png
 tela_de_bloqueio "Sessão live  ·  a senha é: live" bloqueio-live.png
 cp /src/assets/curumim.svg "$ICONES/curumim.svg"
+MARCA="$INCLUDES/etc/calamares/branding/curumim"
+rsvg-convert -w 160 -h 160 /src/assets/curumim.svg -o "$MARCA/logo.png"
+for imagem in /src/assets/instalador/*.svg; do
+	rsvg-convert "$imagem" -o "$MARCA/$(basename "$imagem" .svg).png"
+done
+sed -i "s/@VERSAO@/$VERSAO/" "$MARCA/branding.desc"
 grub-mkfont -s 20 -o "$GRUB/live-theme/dejavu20.pf2" /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 grub-mkfont -s 14 -o "$GRUB/live-theme/dejavu14.pf2" /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+
+# O sistema instalado usa o mesmo tema no menu de inicialização
+TEMA_GRUB="$INCLUDES/usr/share/grub/themes/curumim"
+mkdir -p "$TEMA_GRUB"
+cp "$GRUB/splash.png" "$GRUB"/live-theme/*.pf2 "$TEMA_GRUB/"
+sed 's|"../splash.png"|"splash.png"|' "$GRUB/live-theme/theme.txt" >"$TEMA_GRUB/theme.txt"
 
 # Usuário novo começa no modo claro (curumim-tema troca depois)
 cp -r "$INCLUDES/usr/share/curumim/temas/claro/." "$INCLUDES/etc/skel/.config/"

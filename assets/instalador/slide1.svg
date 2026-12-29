@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a2342"/><stop offset="1" stop-color="#1c6fae"/>
+    </linearGradient>
+  </defs>
+  <rect width="680" height="420" rx="18" fill="url(#ceu)"/>
+  <g fill="#ffffff" opacity=".7"><circle cx="70" cy="60" r="2"/><circle cx="180" cy="34" r="1.5"/><circle cx="520" cy="48" r="2"/><circle cx="620" cy="110" r="1.5"/><circle cx="110" cy="150" r="1.5"/><circle cx="585" cy="190" r="2"/></g>
+  <g transform="translate(270 80) scale(1.4) rotate(28 50 50)">
+    <path d="M50 6 C74 22 80 48 66 68 L58 66 L62 74 C58 79 54 82 50 84 C46 82 42 79 38 74 L42 66 L34 68 C20 48 26 22 50 6 Z" fill="#2dd4bf"/>
+    <path d="M50 20 V96" stroke="#fef3c7" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g text-anchor="middle" font-family="Inter" fill="#ffffff">
+    <text x="340" y="290" font-size="28" font-weight="600">O Curumim está sendo instalado</text>
+    <text x="340" y="328" font-size="16" fill="#d5e8f8">Leva só alguns minutos.</text>
+    <text x="340" y="352" font-size="16" fill="#d5e8f8">Pode deixar por nossa conta.</text>
+  </g>
+</svg>

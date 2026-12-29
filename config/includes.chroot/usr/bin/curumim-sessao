@@ -1,5 +1,6 @@
 #!/bin/sh
 # Inicia a sessão gráfica: escolhe teclado e renderizador e abre o Labwc.
+# Com "entrada", abre a tela de login no lugar da área de trabalho.
 #
 # O renderizador precisa ser decidido antes do compositor existir, por isso
 # a detecção mora aqui e não no autostart do Labwc.
@@ -66,16 +67,29 @@ elif sem_aceleracao; then
 	video_seguro "nenhuma GPU com aceleração"
 fi
 
+if [ "$1" = entrada ]; then
+	# O greetd não passa o idioma à tela de login
+	. /etc/default/locale
+	export LANG
+	set -- -C /usr/share/curumim/entrada -S nwg-hello
+fi
+
 inicio=$(date +%s)
-systemd-cat -t labwc labwc
+systemd-cat -t labwc labwc "$@"
 codigo=$?
 
 # Há GPU, mas o OpenGL não funcionou (VM sem 3D, placa antiga): tenta por CPU.
 if [ "$codigo" -ne 0 ] && [ "$CURUMIM_VIDEO" != seguro ] &&
 	[ $(($(date +%s) - inicio)) -lt 15 ]; then
 	video_seguro "Labwc saiu com código $codigo"
-	systemd-cat -t labwc labwc
+	systemd-cat -t labwc labwc "$@"
 	codigo=$?
+fi
+
+# Sem tela gráfica ainda é preciso conseguir entrar
+if [ "$codigo" -ne 0 ] && [ "$1" = -C ]; then
+	registrar "tela de login gráfica falhou (código $codigo)"
+	exec tuigreet --time --remember --asterisks --greeting "Curumim Linux" --cmd curumim-sessao
 fi
 
 exit "$codigo"

@@ -1,0 +1,14 @@
+{
+  "failed-starting-session": "Não foi possível iniciar a sessão",
+  "login": "Entrar",
+  "login-failed": "Senha incorreta. Tente de novo.",
+  "password": "Senha",
+  "password-empty": "Digite a senha",
+  "power-off": "Desligar",
+  "session": "Sessão",
+  "show-password": "Mostrar a senha",
+  "sleep": "Suspender",
+  "reboot": "Reiniciar",
+  "user": "Usuário",
+  "welcome": "Sessão live · a senha é: live"
+}

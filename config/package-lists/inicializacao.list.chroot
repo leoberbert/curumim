@@ -1,0 +1,9 @@
+# GRUB do sistema instalado, para BIOS e UEFI. Os pacotes grub-pc e
+# grub-efi-amd64 conflitam entre si; o hook 0200-instalador guarda os dois.
+grub-pc-bin
+ucf
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+efibootmgr
+os-prober

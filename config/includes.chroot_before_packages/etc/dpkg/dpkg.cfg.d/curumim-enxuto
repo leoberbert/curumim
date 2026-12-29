@@ -11,6 +11,8 @@ path-exclude=/usr/share/man/??_*/*
 path-include=/usr/share/man/pt/*
 path-include=/usr/share/man/pt_BR/*
 path-exclude=/usr/share/doc/*
+path-exclude=/usr/share/qt6/translations/*
+path-include=/usr/share/qt6/translations/*_pt_BR.qm
 path-include=/usr/share/doc/*/copyright
 
 # Seis variantes do cursor Bibata (~30 MB cada); o Curumim usa a Modern-Ice
