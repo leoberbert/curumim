@@ -1,0 +1,27 @@
+# A imagem de fundo é escolhida por curumim-bloquear.
+# Os textos do anel ("Wrong", "Verifying") não têm tradução: ficam transparentes,
+# e a cor do anel informa o resultado.
+ignore-empty-password
+show-failed-attempts
+indicator-idle-visible
+indicator-radius=90
+indicator-thickness=8
+font=Inter
+font-size=22
+color=0b1626
+inside-color=0b1626cc
+ring-color=2a3f5a
+line-uses-inside
+key-hl-color=67e8f9
+bs-hl-color=fbbf24
+separator-color=00000000
+text-color=e6eef7
+inside-ver-color=0b1626cc
+ring-ver-color=22d3ee
+text-ver-color=00000000
+inside-wrong-color=0b1626cc
+ring-wrong-color=fb7185
+text-wrong-color=00000000
+inside-clear-color=0b1626cc
+ring-clear-color=fbbf24
+text-clear-color=00000000

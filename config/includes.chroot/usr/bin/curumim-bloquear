@@ -1,0 +1,7 @@
+#!/bin/sh
+# Bloqueia a tela (Super+L)
+fundo=/usr/share/backgrounds/curumim/bloqueio.png
+if grep -qw boot=live /proc/cmdline; then
+	fundo=/usr/share/backgrounds/curumim/bloqueio-live.png
+fi
+exec swaylock --scaling fill --image "$fundo"

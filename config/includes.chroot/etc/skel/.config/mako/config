@@ -1,0 +1,18 @@
+# Notificações discretas no canto superior direito
+# Cores do modo claro ou escuro, trocadas por curumim-tema
+include=~/.config/mako/cores
+font=Inter 10
+anchor=top-right
+layer=top
+width=340
+margin=12
+padding=12,14
+border-size=1
+border-radius=18
+max-icon-size=48
+max-visible=4
+default-timeout=5000
+
+[urgency=critical]
+border-color=#e5484d
+default-timeout=0

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Instalado em /usr/bin; também roda direto do repositório.
+dir=/usr/lib/curumim-magicos
+[ -d "$dir" ] || dir=$(dirname "$(realpath "$0")")
+PYTHONPATH="$dir" exec python3 -m curumim_magicos "$@"

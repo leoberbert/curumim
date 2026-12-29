@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ícones Mágicos
+Comment=Instale a loja de aplicativos, codecs e firmware com um clique
+Exec=curumim-magicos
+Icon=curumim
+Categories=System;PackageManager;
+Keywords=instalar;programas;codecs;firmware;flatpak;loja;jogos;linuxtoys;magico;
+StartupNotify=true

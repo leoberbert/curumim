@@ -1,0 +1,76 @@
+<?xml version="1.0"?>
+<labwc_config>
+
+  <theme>
+    <name>Curumim</name>
+    <icon>Papirus</icon>
+    <cornerRadius>10</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <font>
+      <name>Inter</name>
+      <size>10</size>
+    </font>
+  </theme>
+
+  <placement>
+    <policy>center</policy>
+  </placement>
+
+  <desktops number="1" />
+
+  <!-- W = tecla Super (Windows), A = Alt, C = Ctrl, S = Shift -->
+  <keyboard>
+    <default />
+
+    <!-- Só a tecla Super abre o menu, como no Windows -->
+    <keybind key="Super_L" onRelease="yes">
+      <action name="Execute" command="sh -c 'pkill -x fuzzel || fuzzel'" />
+    </keybind>
+
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="C-A-t">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="thunar" />
+    </keybind>
+    <keybind key="W-l">
+      <action name="Execute" command="curumim-bloquear" />
+    </keybind>
+    <keybind key="Print">
+      <action name="Execute" command="curumim-captura tela" />
+    </keybind>
+    <keybind key="S-Print">
+      <action name="Execute" command="curumim-captura area" />
+    </keybind>
+    <keybind key="C-A-Delete">
+      <action name="Execute" command="curumim-sair" />
+    </keybind>
+
+    <keybind key="XF86_AudioRaiseVolume">
+      <action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+" />
+    </keybind>
+    <keybind key="XF86_AudioLowerVolume">
+      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" />
+    </keybind>
+    <keybind key="XF86_AudioMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" />
+    </keybind>
+  </keyboard>
+
+  <mouse>
+    <default />
+    <!-- O menu da área de trabalho abre só com o botão direito -->
+    <context name="Root">
+      <mousebind button="Left" action="Press">
+        <action name="None" />
+      </mousebind>
+      <mousebind button="Middle" action="Press">
+        <action name="None" />
+      </mousebind>
+    </context>
+  </mouse>
+
+</labwc_config>

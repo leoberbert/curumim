@@ -1,0 +1,44 @@
+#!/bin/sh
+# Configuração do live-build. Referência: lb_config(1)
+set -e
+
+# Sem locales= o live-config volta para en_US; por isso a localização vai no boot.
+BOOT="boot=live components quiet loglevel=3"
+BOOT="$BOOT username=curumim user-fullname=Curumim hostname=curumim"
+BOOT="$BOOT locales=pt_BR.UTF-8 timezone=America/Sao_Paulo"
+BOOT="$BOOT keyboard-layouts=br keyboard-model=abnt2"
+
+MIRROR="${CURUMIM_MIRROR:-http://deb.debian.org/debian/}"
+
+lb config noauto \
+	--mode debian \
+	--distribution trixie \
+	--architectures amd64 \
+	--archive-areas "main contrib non-free-firmware" \
+	--mirror-bootstrap "$MIRROR" \
+	--mirror-binary http://deb.debian.org/debian/ \
+	--security true \
+	--updates true \
+	--debootstrap-options "--variant=minbase" \
+	--apt-recommends false \
+	--apt-indices false \
+	--apt-source-archives false \
+	--linux-packages linux-image \
+	--linux-flavours amd64 \
+	--firmware-chroot false \
+	--firmware-binary false \
+	--debian-installer none \
+	--memtest none \
+	--binary-images iso-hybrid \
+	--bootloaders "grub-pc,grub-efi" \
+	--uefi-secure-boot enable \
+	--bootappend-live "$BOOT" \
+	--chroot-squashfs-compression-type zstd \
+	--chroot-squashfs-compression-level "${CURUMIM_COMPRESSAO:-19}" \
+	--checksums sha256 \
+	--zsync false \
+	--image-name curumim \
+	--iso-application "Curumim Linux" \
+	--iso-publisher "Projeto Curumim" \
+	--iso-volume "CURUMIM" \
+	"$@"

@@ -1,0 +1,162 @@
+# Curumim Linux
+
+Sucessor espiritual do Kurumin: um Debian live leve, bonito e fácil de usar, em
+português e com Wayland. Este repositório gera a ISO.
+
+**Versão 0.1:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
+texto, PDF, imagens, vídeo, compactador e particionador. A loja LinuxToys (com
+LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágicos*. Roda como sistema live; ainda não tem
+instalador.
+
+## Gerar a ISO no Arch Linux
+
+O build acontece dentro de um container Debian. Você só precisa de Docker ou Podman:
+
+```bash
+sudo pacman -S podman          # ou docker
+./scripts/build.sh
+```
+
+A ISO sai em `dist/curumim-0.1-amd64.iso`, com o log e a lista de pacotes ao lado.
+O script tenta o Podman e, se não houver, usa o Docker. O Podman é chamado com
+`sudo`, porque o `debootstrap` não funciona em container rootless.
+
+O build usa todos os núcleos e, com 12 GB de RAM livres ou mais, monta o sistema em
+memória, o que é bem mais rápido do que em disco.
+
+| Comando | O que faz |
+| --- | --- |
+| `./scripts/build.sh --rapido` | Comprime menos: build mais curto e ISO maior, para testes |
+| `./scripts/build.sh --limpo` | Apaga o cache de pacotes e refaz tudo |
+| `./scripts/build.sh --shell` | Abre um shell no container de build |
+| `CURUMIM_ENGINE=docker ./scripts/build.sh` | Força um dos motores |
+| `CURUMIM_MIRROR=http://ftp.br.debian.org/debian/ ./scripts/build.sh` | Usa outro espelho no build |
+
+## Testar no QEMU
+
+```bash
+sudo pacman -S qemu-desktop edk2-ovmf
+./scripts/run-qemu.sh
+```
+
+| Opção | O que faz |
+| --- | --- |
+| `--sem-gl` | Desliga a aceleração 3D, para testar o vídeo seguro |
+| `--uefi` | Inicia por UEFI em vez de BIOS |
+| `--resolucao 1920x1080` | Muda a resolução (padrão: 1280x720) |
+| `--memoria 2G` | Muda a memória (padrão: 4G) |
+
+A janela da VM não abre com aceleração? Use `--sem-gl`.
+
+A sessão entra sozinha. Se precisar: usuário `curumim`, senha `live`.
+
+## Vídeo seguro
+
+Em placas antigas e VMs sem 3D, o Curumim desenha a tela pela CPU
+(`WLR_RENDERER=pixman` e `WLR_NO_HARDWARE_CURSORS=1`). Isso é ativado:
+
+- sozinho, quando não há GPU com aceleração ou quando o Labwc falha ao iniciar;
+- na mão, pela opção **Iniciar com vídeo seguro** do menu de boot (tela preta ou com falhas).
+
+A lógica está em `curumim-sessao`. Para ver o que foi decidido:
+`journalctl -t curumim-sessao`.
+
+## Onde fica cada coisa
+
+```
+Containerfile             ambiente de build (Debian + live-build)
+VERSION                   versão usada no nome da ISO e no sistema
+auto/config               opções do live-build
+assets/                   artes em SVG, convertidas durante o build
+config/
+  package-lists/          pacotes, separados por assunto
+  hooks/normal/           ajustes finais dentro do sistema
+  bootloaders/grub-pc/    menu de boot (BIOS e UEFI)
+  includes.chroot/        arquivos copiados para o sistema
+    etc/skel/.config/     Labwc, Waybar, Fuzzel, foot e mako
+    usr/share/curumim/    cores dos modos claro e escuro, manual
+    usr/bin/curumim-*     sessão, papel de parede, captura, ajustes, monitor e outros
+src/curumim-magicos/      aplicativo dos Ícones Mágicos
+scripts/                  build.sh e run-qemu.sh
+```
+
+## Aparência
+
+O modo claro é o padrão; o escuro é escolhido em **Ajustes > Aparência**. As cores de cada
+modo ficam em `usr/share/curumim/temas/claro/` e `temas/escuro/`, com a mesma estrutura de
+`~/.config`. O `curumim-tema` copia a pasta escolhida para o usuário; por isso, mudanças
+feitas à mão nesses arquivos se perdem ao trocar de modo. Dock, ícones da área de
+trabalho, painel de recursos, terminal e tela de bloqueio são iguais nos dois modos.
+
+O tema [adw-gtk3](https://github.com/lassekongo83/adw-gtk3)
+não existe no Debian: o build baixa uma versão fixa e confere o SHA-256.
+
+A área de trabalho tem quatro instâncias da Waybar, iniciadas pelo `labwc/autostart`:
+
+| Configuração em `waybar/` | O que é |
+| --- | --- |
+| `config-bar.jsonc` | Barra de baixo: menu, atalhos, janelas, bandeja e relógio |
+| `config-dock.jsonc` | Dock flutuante |
+| `config-desktop-icons.jsonc` | Ícones da coluna esquerda |
+| `config-monitor.jsonc` | Monitor de recursos à direita |
+
+O botão direito no fundo abre o menu (`labwc/menu.xml`), com atalhos para o `curumim-ajustes`:
+papel de parede, resolução e tamanho da tela.
+
+O papel de parede padrão é `usr/share/backgrounds/curumim-wallpaper.jpg`, gerado de
+`assets/papel-de-parede.png`. O céu e o mar são estendidos por espelhamento para que telas
+16:10 não cortem o logo:
+
+```bash
+magick assets/papel-de-parede.png -virtual-pixel mirror \
+    -set option:distort:viewport 1672x1045+0-52 -distort SRT 0 +repage -quality 93 \
+    config/includes.chroot/usr/share/backgrounds/curumim-wallpaper.jpg
+```
+
+Para oferecer mais opções de fundo, coloque um SVG em `assets/fundos/`.
+
+## Criar um Ícone Mágico
+
+Adicione um arquivo em `src/curumim-magicos/acoes/`; não é preciso programar:
+
+```ini
+[acao]
+titulo = Instalar GIMP
+descricao = Edição de fotos e imagens
+icone = gimp
+pacotes = gimp
+```
+
+O campo opcional `comando_final` roda um comando como administrador depois da
+instalação (veja `10-linuxtoys.ini`), e `aviso` mostra uma orientação no final (veja
+`30-firmware.ini`). Para um `.deb` de fora do Debian, use `deb_pacote`, `deb_url` e
+`deb_sha256` (veja `10-linuxtoys.ini`); ao atualizar a versão, troque também o SHA-256.
+
+## Atalhos
+
+| Tecla | Ação |
+| --- | --- |
+| Super | Menu de aplicativos |
+| Super + E | Arquivos |
+| Super + Enter ou Ctrl + Alt + T | Terminal |
+| Alt + Tab | Trocar de janela |
+| Super + setas | Encaixar a janela na metade da tela |
+| Super + L | Bloquear a tela |
+| Print | Capturar a tela: salva em Imagens e copia |
+| Shift + Print | Capturar uma área: copia |
+| Ctrl + Alt + Del | Desligar, reiniciar ou sair |
+
+## Créditos
+
+O Curumim é uma homenagem ao [Kurumin](https://pt.wikipedia.org/wiki/Kurumin), criado por
+Carlos E. Morimoto. O pinguim guerreiro do papel de parede é inspirado no mascote daquele
+projeto. **Pendente antes de publicar a ISO:** confirmar os direitos dessa arte, que não
+está coberta pela licença deste repositório.
+
+O ícone "Instalar Loja LinuxToys" baixa o [LinuxToys](https://linux.toys), projeto
+independente de Victor Gregory (psygreg) com licença própria (GSPL). O programa não faz
+parte da ISO; só o seu ícone, para identificá-lo.
+
+## Licença
+
+Veja [LICENSE](LICENSE).

@@ -1,0 +1,12 @@
+# Padrão: modo claro. curumim-tema troca estes valores para o usuário
+[org.gnome.desktop.interface]
+gtk-theme='adw-gtk3'
+color-scheme='prefer-light'
+icon-theme='Papirus-Light'
+cursor-theme='Bibata-Modern-Ice'
+font-name='Inter 10'
+document-font-name='Inter 10'
+monospace-font-name='JetBrains Mono 10'
+
+[org.gnome.desktop.wm.preferences]
+button-layout='icon:minimize,maximize,close'

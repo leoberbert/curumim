@@ -1,0 +1,102 @@
+#!/usr/bin/python3
+"""Calendário que abre sobre o relógio do painel. Fecha com Esc ou ao clicar fora."""
+
+import time
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+
+from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+ESTILO_ESCURO = b"""
+.painel { background: rgba(18, 32, 47, 0.96); border-color: #3a536c; }
+.painel, .painel label, calendar { color: #e6eef7; }
+.painel button { background: #24384c; color: #e6eef7; }
+.painel .data { color: #9fb3c8; }
+calendar.header, calendar.button { color: #67e8f9; }
+calendar:indeterminate { color: #4a6076; }
+"""
+
+ESTILO = b"""
+window { background: transparent; }
+.painel { background: rgba(232, 243, 252, 0.95); border: 1px solid #ffffff; border-radius: 18px; padding: 16px; }
+.painel, .painel label, calendar { color: #14324f; }
+.painel button { background: #cfe6f8; color: #14324f; }
+.hora { font-size: 30px; font-weight: 600; }
+.painel .data { color: #47698a; }
+calendar { background: transparent; border: none; padding: 6px; }
+calendar.header, calendar.button { color: #2f7fc4; }
+calendar:indeterminate { color: #a5bccf; }
+calendar:selected { background: #38a3e8; color: #ffffff; border-radius: 8px; }
+"""
+
+
+def hoje(calendario):
+    agora = time.localtime()
+    calendario.select_month(agora.tm_mon - 1, agora.tm_year)
+    calendario.select_day(agora.tm_mday)
+
+
+def main():
+    estilo = Gtk.CssProvider()
+    interface = Gio.Settings.new("org.gnome.desktop.interface")
+    escuro = interface.get_string("color-scheme") == "prefer-dark"
+    estilo.load_from_data(ESTILO + (ESTILO_ESCURO if escuro else b""))
+    Gtk.StyleContext.add_provider_for_screen(
+        Gdk.Screen.get_default(), estilo, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+    )
+
+    janela = Gtk.Window()
+    GtkLayerShell.init_for_window(janela)
+    GtkLayerShell.set_namespace(janela, "curumim-calendario")
+    GtkLayerShell.set_layer(janela, GtkLayerShell.Layer.TOP)
+    GtkLayerShell.set_keyboard_mode(janela, GtkLayerShell.KeyboardMode.ON_DEMAND)
+    # Ocupa a área livre da tela, transparente, para perceber o clique fora
+    for borda in ("TOP", "BOTTOM", "LEFT", "RIGHT"):
+        GtkLayerShell.set_anchor(janela, getattr(GtkLayerShell.Edge, borda), True)
+
+    hora = Gtk.Label(xalign=0)
+    hora.get_style_context().add_class("hora")
+    data = Gtk.Label(xalign=0)
+    data.get_style_context().add_class("data")
+
+    def atualizar():
+        hora.set_label(time.strftime("%H:%M"))
+        data.set_label(time.strftime("%A, %d de %B de %Y").capitalize())
+        return GLib.SOURCE_CONTINUE
+
+    atualizar()
+    GLib.timeout_add_seconds(1, atualizar)
+
+    calendario = Gtk.Calendar()
+    botao = Gtk.Button(label="Hoje")
+    botao.connect("clicked", lambda _botao: hoje(calendario))
+
+    painel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    painel.get_style_context().add_class("painel")
+    for item in (hora, data, calendario, botao):
+        painel.pack_start(item, False, False, 0)
+
+    # A caixa de eventos segura os cliques feitos no próprio calendário
+    caixa = Gtk.EventBox(
+        halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=8, margin_bottom=8
+    )
+    caixa.add(painel)
+    caixa.connect("button-press-event", lambda *_: True)
+    janela.add(caixa)
+
+    janela.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+    janela.connect("button-press-event", lambda *_: Gtk.main_quit())
+    janela.connect(
+        "key-press-event",
+        lambda _janela, tecla: tecla.keyval == Gdk.KEY_Escape and Gtk.main_quit(),
+    )
+    janela.connect("destroy", Gtk.main_quit)
+    janela.show_all()
+    Gtk.main()
+
+
+main()

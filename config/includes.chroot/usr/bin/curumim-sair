@@ -1,0 +1,18 @@
+#!/bin/sh
+# Menu de desligar, no mesmo visual do menu de aplicativos.
+
+escolha=$(printf '%s\0icon\037%s\n' \
+	"Desligar" system-shutdown \
+	"Reiniciar" system-reboot \
+	"Bloquear a tela" system-lock-screen \
+	"Suspender" system-suspend \
+	"Encerrar sessão" system-log-out |
+	fuzzel --dmenu --anchor bottom-right --lines 5 --width 24 --placeholder "O que deseja fazer?")
+
+case "$escolha" in
+	Desligar) systemctl poweroff ;;
+	Reiniciar) systemctl reboot ;;
+	"Bloquear a tela") curumim-bloquear ;;
+	Suspender) systemctl suspend ;;
+	"Encerrar sessão") labwc --exit ;;
+esac

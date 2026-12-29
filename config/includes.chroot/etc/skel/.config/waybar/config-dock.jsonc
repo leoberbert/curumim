@@ -1,0 +1,38 @@
+// Dock flutuante. Fica na camada da área de trabalho: janelas maximizadas passam
+// por cima dela em vez de perder espaço.
+{
+    "name": "dock",
+    "layer": "bottom",
+    "position": "bottom",
+    "exclusive": false,
+    "width": 616,
+    "height": 75,
+    "margin-bottom": 0,
+    "spacing": 0,
+
+    "modules-center": [
+        "custom/computador",
+        "custom/navegador",
+        "custom/terminal",
+        "custom/magicos",
+        "custom/arquivos",
+        "custom/editor",
+        "custom/imagens",
+        "custom/midia",
+        "custom/particoes",
+        "custom/monitor",
+        "custom/som"
+    ],
+
+    "custom/computador": { "format": " ", "tooltip-format": "Meu Computador", "on-click": "thunar computer:///" },
+    "custom/navegador": { "format": " ", "tooltip-format": "Internet", "on-click": "firefox-esr" },
+    "custom/terminal": { "format": " ", "tooltip-format": "Terminal", "on-click": "foot" },
+    "custom/magicos": { "format": " ", "tooltip-format": "Ícones Mágicos", "on-click": "curumim-magicos" },
+    "custom/arquivos": { "format": " ", "tooltip-format": "Arquivos", "on-click": "thunar" },
+    "custom/editor": { "format": " ", "tooltip-format": "Editor de texto", "on-click": "mousepad" },
+    "custom/imagens": { "format": " ", "tooltip-format": "Imagens", "on-click": "ristretto" },
+    "custom/midia": { "format": " ", "tooltip-format": "Vídeo e música", "on-click": "mpv --player-operation-mode=pseudo-gui" },
+    "custom/particoes": { "format": " ", "tooltip-format": "Partições de disco", "on-click": "curumim-gparted" },
+    "custom/monitor": { "format": " ", "tooltip-format": "Monitor do sistema", "on-click": "foot -e btop" },
+    "custom/som": { "format": " ", "tooltip-format": "Som", "on-click": "pavucontrol" }
+}

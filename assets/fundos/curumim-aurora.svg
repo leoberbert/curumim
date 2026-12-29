@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07152b"/><stop offset="1" stop-color="#12466a"/></linearGradient>
+    <filter id="b" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="70"/></filter>
+    <linearGradient id="pena" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#fbbf24"/><stop offset=".45" stop-color="#2dd4bf"/><stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#n)"/>
+  <g filter="url(#b)" transform="translate(-300 0) scale(1.32 1)"><path d="M-100 700 C300 300 700 900 1100 460 S1800 300 2050 520 V700 C1700 560 1400 640 1100 760 S300 700 -100 900 Z" fill="#2dd4bf" opacity=".6"/><path d="M-100 420 C400 160 800 560 1200 240 S1800 160 2050 300 V420 C1700 360 1300 460 1100 520 S300 440 -100 600 Z" fill="#3b82f6" opacity=".55"/><ellipse cx="1500" cy="860" rx="420" ry="130" fill="#fbbf24" opacity=".3"/></g>
+  <g transform="translate(790 370) scale(3.4) rotate(28 50 50)" opacity=".95"><path d="M50 6 C74 22 80 48 66 68 L58 66 L62 74 C58 79 54 82 50 84 C46 82 42 79 38 74 L42 66 L34 68 C20 48 26 22 50 6 Z" fill="url(#pena)"/>
+    <path d="M50 20 V96" stroke="#fef3c7" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <path d="M50 40 L62 31 M50 54 L65 44 M50 68 L62 60 M50 40 L38 31 M50 54 L35 44 M50 68 L38 60" stroke="#0b1626" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/></g>
+</svg>

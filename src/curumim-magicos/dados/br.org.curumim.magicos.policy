@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Projeto Curumim</vendor>
+  <action id="br.org.curumim.magicos.executar">
+    <description>Executar um Ícone Mágico</description>
+    <message>Digite sua senha para instalar programas no sistema</message>
+    <icon_name>curumim</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/curumim-magicos/executar</annotate>
+  </action>
+</policyconfig>

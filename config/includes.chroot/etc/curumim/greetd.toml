@@ -1,0 +1,12 @@
+[terminal]
+vt = 7
+
+# Entra direto na área de trabalho uma vez por boot. O usuário é criado pelo
+# live-config; um sistema instalado não deve ter esta seção.
+[initial_session]
+command = "curumim-sessao"
+user = "curumim"
+
+[default_session]
+command = "tuigreet --time --remember --asterisks --greeting 'Curumim Linux  -  usuário: curumim  -  senha: live' --cmd curumim-sessao"
+user = "_greetd"

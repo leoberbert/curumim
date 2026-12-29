@@ -1,0 +1,81 @@
+#!/bin/sh
+# Inicia a sessão gráfica: escolhe teclado e renderizador e abre o Labwc.
+#
+# O renderizador precisa ser decidido antes do compositor existir, por isso
+# a detecção mora aqui e não no autostart do Labwc.
+
+registrar() {
+	logger -t curumim-sessao -- "$*"
+}
+
+video_seguro() {
+	registrar "vídeo seguro ativado: $1"
+	export CURUMIM_VIDEO=seguro
+	export WLR_RENDERER=pixman
+	export WLR_NO_HARDWARE_CURSORS=1
+	# Aplicativos GTK4 também desenham por CPU, sem passar pelo llvmpipe
+	export GSK_RENDERER=cairo
+}
+
+# O login pode ganhar a corrida contra o driver de vídeo no boot.
+esperar_video() {
+	tentativas=50
+	while [ "$tentativas" -gt 0 ]; do
+		for placa in /dev/dri/card*; do
+			if [ -e "$placa" ]; then
+				udevadm settle --timeout=3
+				return
+			fi
+		done
+		sleep 0.2
+		tentativas=$((tentativas - 1))
+	done
+}
+
+# Um /dev/dri/renderD* não basta: o virtio-gpu sem 3D também cria um, e o Labwc
+# desenharia pelo llvmpipe, com falhas na tela. Quem sabe a verdade é o driver.
+sem_aceleracao() {
+	set -- /dev/dri/renderD*
+	[ -e "$1" ] || return 0
+	timeout 5 eglinfo -B -p gbm 2>/dev/null |
+		grep -qiE 'OpenGL ES.* renderer:.*(llvmpipe|softpipe|swrast)'
+}
+
+# Mesmo teclado do console e do parâmetro de boot keyboard-layouts=
+if [ -r /etc/default/keyboard ]; then
+	. /etc/default/keyboard
+	export XKB_DEFAULT_MODEL="$XKBMODEL"
+	export XKB_DEFAULT_LAYOUT="$XKBLAYOUT"
+	export XKB_DEFAULT_VARIANT="$XKBVARIANT"
+	export XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
+fi
+
+export XDG_CURRENT_DESKTOP=labwc:wlroots
+export XDG_SESSION_DESKTOP=labwc
+export XDG_SESSION_TYPE=wayland
+export XCURSOR_THEME=Bibata-Modern-Ice
+export XCURSOR_SIZE=24
+# Aplicativos Flatpak aparecem no menu sem precisar sair e entrar de novo
+export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share"
+
+esperar_video
+
+if grep -qw 'curumim.video=seguro' /proc/cmdline; then
+	video_seguro "pedido no menu de boot"
+elif sem_aceleracao; then
+	video_seguro "nenhuma GPU com aceleração"
+fi
+
+inicio=$(date +%s)
+systemd-cat -t labwc labwc
+codigo=$?
+
+# Há GPU, mas o OpenGL não funcionou (VM sem 3D, placa antiga): tenta por CPU.
+if [ "$codigo" -ne 0 ] && [ "$CURUMIM_VIDEO" != seguro ] &&
+	[ $(($(date +%s) - inicio)) -lt 15 ]; then
+	video_seguro "Labwc saiu com código $codigo"
+	systemd-cat -t labwc labwc
+	codigo=$?
+fi
+
+exit "$codigo"

@@ -1,0 +1,233 @@
+"""Janela principal: a lista de ícones mágicos e a tela de progresso."""
+
+from gi.repository import Adw, Gio, GLib, Gtk
+
+from .acoes import DIRETORIO, Acao, carregar
+
+EXECUTAR = str(DIRETORIO.parent / "executar")
+
+# 126 e 127 vêm do pkexec; os demais, do script "executar"
+MENSAGENS_ERRO = {
+    126: "A senha não foi informada. Nada foi alterado.",
+    127: "Você não tem permissão para instalar programas.",
+    10: "Não foi possível baixar. Verifique sua conexão com a internet e tente de novo.",
+}
+ERRO_PADRAO = "A instalação não terminou. Abra os detalhes abaixo para ver o motivo."
+
+
+class Janela(Adw.ApplicationWindow):
+    def __init__(self, aplicativo: Adw.Application):
+        super().__init__(
+            application=aplicativo,
+            title="Ícones Mágicos",
+            default_width=620,
+            default_height=480,
+        )
+        self.navegacao = Adw.NavigationView()
+        self.navegacao.add(PaginaInicial(self))
+        self.set_content(self.navegacao)
+        self.trabalhando = False
+        self.connect("close-request", self._ao_fechar)
+
+    def executar(self, acao: Acao) -> None:
+        pagina = PaginaProgresso(self, acao)
+        self.navegacao.push(pagina)
+        pagina.iniciar()
+
+    def _ao_fechar(self, _janela) -> bool:
+        if not self.trabalhando:
+            return False
+        aviso = Adw.AlertDialog(
+            heading="Instalação em andamento",
+            body="Aguarde terminar para fechar a janela.",
+        )
+        aviso.add_response("ok", "Entendi")
+        aviso.present(self)
+        return True
+
+
+def moldura(conteudo: Gtk.Widget) -> Adw.ToolbarView:
+    visao = Adw.ToolbarView()
+    visao.add_top_bar(Adw.HeaderBar())
+    visao.set_content(conteudo)
+    return visao
+
+
+class PaginaInicial(Adw.NavigationPage):
+    def __init__(self, janela: Janela):
+        super().__init__(title="Ícones Mágicos")
+        self.janela = janela
+        self.botoes: list[tuple[Acao, Gtk.Button]] = []
+
+        caixa = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=12,
+            margin_top=12,
+            margin_bottom=32,
+            margin_start=16,
+            margin_end=16,
+        )
+        caixa.append(Gtk.Image(icon_name="curumim", pixel_size=72))
+        caixa.append(Gtk.Label(label="O que vamos fazer hoje?", css_classes=["title-1"]))
+        caixa.append(
+            Gtk.Label(
+                label="Escolha uma opção e deixe o resto com o Curumim.",
+                css_classes=["dim-label"],
+                margin_bottom=16,
+            )
+        )
+
+        lista = Adw.PreferencesGroup()
+        for acao in carregar().values():
+            lista.add(self._linha(acao))
+        caixa.append(lista)
+
+        self.set_child(
+            moldura(
+                Gtk.ScrolledWindow(
+                    hscrollbar_policy=Gtk.PolicyType.NEVER,
+                    child=Adw.Clamp(maximum_size=560, child=caixa),
+                )
+            )
+        )
+        # Ao abrir e ao voltar de uma instalação
+        self.connect("showing", lambda _pagina: self._atualizar())
+
+    def _linha(self, acao: Acao) -> Adw.ActionRow:
+        linha = Adw.ActionRow(title=acao.titulo, subtitle=acao.descricao)
+        linha.add_prefix(
+            Gtk.Image(icon_name=acao.icone, pixel_size=40, margin_top=10, margin_bottom=10)
+        )
+        botao = Gtk.Button(valign=Gtk.Align.CENTER)
+        botao.connect("clicked", lambda _botao: self.janela.executar(acao))
+        linha.add_suffix(botao)
+        linha.set_activatable_widget(botao)
+        self.botoes.append((acao, botao))
+        return linha
+
+    def _atualizar(self) -> None:
+        for acao, botao in self.botoes:
+            instalada = acao.instalada()
+            botao.set_label("Pronto" if instalada else "Instalar")
+            botao.set_sensitive(not instalada)
+            botao.set_css_classes(["pill"] if instalada else ["pill", "suggested-action"])
+
+
+class PaginaProgresso(Adw.NavigationPage):
+    def __init__(self, janela: Janela, acao: Acao):
+        super().__init__(title=acao.titulo, can_pop=False)
+        self.janela = janela
+        self.acao = acao
+
+        self.imagem = Gtk.Image(icon_name=acao.icone, pixel_size=88)
+        self.titulo = Gtk.Label(label="Preparando…", css_classes=["title-2"], wrap=True)
+        self.detalhe = Gtk.Label(
+            css_classes=["dim-label"],
+            wrap=True,
+            justify=Gtk.Justification.CENTER,
+        )
+        self.barra = Gtk.ProgressBar(margin_top=8)
+        self.botao = Gtk.Button(
+            label="Voltar",
+            halign=Gtk.Align.CENTER,
+            css_classes=["pill", "suggested-action"],
+            visible=False,
+        )
+        self.botao.connect("clicked", lambda _botao: janela.navegacao.pop())
+
+        self.texto = Gtk.TextView(
+            editable=False,
+            cursor_visible=False,
+            monospace=True,
+            wrap_mode=Gtk.WrapMode.WORD_CHAR,
+            top_margin=10,
+            bottom_margin=10,
+            left_margin=12,
+            right_margin=12,
+        )
+        self.fim_do_log = self.texto.get_buffer().create_mark(
+            None, self.texto.get_buffer().get_end_iter(), False
+        )
+        self.registro = Gtk.Expander(
+            label="Mostrar detalhes",
+            vexpand=True,
+            child=Gtk.ScrolledWindow(
+                child=self.texto, vexpand=True, css_classes=["card"], margin_top=8
+            ),
+        )
+
+        caixa = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=12,
+            margin_top=20,
+            margin_bottom=24,
+            margin_start=16,
+            margin_end=16,
+        )
+        for item in (
+            self.imagem, self.titulo, self.detalhe, self.barra, self.botao, self.registro,
+        ):
+            caixa.append(item)
+        self.set_child(moldura(Adw.Clamp(maximum_size=560, child=caixa)))
+
+    def iniciar(self) -> None:
+        self.janela.trabalhando = True
+        self.processo = Gio.Subprocess.new(
+            ["pkexec", EXECUTAR, self.acao.id],
+            Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE,
+        )
+        self.resto = b""
+        self._ler_bloco()
+
+    # Não usa DataInputStream.read_line: no PyGObject, linha vazia e fim do
+    # arquivo são indistinguíveis.
+    def _ler_bloco(self) -> None:
+        self.processo.get_stdout_pipe().read_bytes_async(
+            # Abaixo do redesenho: um log intenso não congela a barra
+            65536, GLib.PRIORITY_DEFAULT_IDLE, None, self._ao_ler
+        )
+
+    def _ao_ler(self, saida: Gio.InputStream, resultado: Gio.AsyncResult) -> None:
+        bloco = saida.read_bytes_finish(resultado).get_data()
+        if not bloco:
+            if self.resto:
+                self._interpretar(self.resto.decode("utf-8", "replace"))
+            self.processo.wait_async(None, self._ao_terminar)
+            return
+        *linhas, self.resto = (self.resto + bloco).split(b"\n")
+        for linha in linhas:
+            self._interpretar(linha.decode("utf-8", "replace"))
+        self._ler_bloco()
+
+    def _interpretar(self, linha: str) -> None:
+        if linha.startswith("@@etapa:"):
+            self.titulo.set_label(linha.removeprefix("@@etapa:") + "…")
+            self.detalhe.set_label("")
+        elif linha.startswith("@@progresso:"):
+            fracao, _, texto = linha.removeprefix("@@progresso:").partition(":")
+            self.barra.set_fraction(float(fracao))
+            self.detalhe.set_label(texto)
+        else:
+            registro = self.texto.get_buffer()
+            registro.insert(registro.get_end_iter(), linha + "\n")
+            self.texto.scroll_mark_onscreen(self.fim_do_log)
+
+    def _ao_terminar(self, processo: Gio.Subprocess, resultado: Gio.AsyncResult) -> None:
+        processo.wait_finish(resultado)
+        self.janela.trabalhando = False
+        self.set_can_pop(True)
+        self.botao.set_visible(True)
+
+        codigo = processo.get_exit_status() if processo.get_if_exited() else -1
+        if codigo == 0:
+            self.imagem.set_from_icon_name("emblem-default")
+            self.titulo.set_label("Prontinho!")
+            self.detalhe.set_label(
+                self.acao.aviso or f"{self.acao.titulo}: concluído com sucesso."
+            )
+            self.barra.set_fraction(1.0)
+        else:
+            self.imagem.set_from_icon_name("dialog-warning")
+            self.titulo.set_label("Não deu certo desta vez")
+            self.detalhe.set_label(MENSAGENS_ERRO.get(codigo, ERRO_PADRAO))
+            self.barra.set_visible(False)

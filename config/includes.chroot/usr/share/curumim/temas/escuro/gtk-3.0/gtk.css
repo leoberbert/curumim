@@ -1,0 +1,18 @@
+/* Paleta do Curumim, modo escuro (igual em gtk-3.0 e gtk-4.0) */
+@define-color accent_color #67e8f9;
+@define-color accent_bg_color #22d3ee;
+@define-color accent_fg_color #06202b;
+@define-color window_bg_color #0f1c2e;
+@define-color window_fg_color #e6eef7;
+@define-color view_bg_color #0b1626;
+@define-color view_fg_color #e6eef7;
+@define-color headerbar_bg_color #14233a;
+@define-color headerbar_fg_color #e6eef7;
+@define-color card_bg_color rgba(159, 179, 200, 0.10);
+@define-color card_fg_color #e6eef7;
+@define-color popover_bg_color #14233a;
+@define-color popover_fg_color #e6eef7;
+@define-color dialog_bg_color #14233a;
+@define-color dialog_fg_color #e6eef7;
+@define-color sidebar_bg_color #14233a;
+@define-color sidebar_fg_color #e6eef7;

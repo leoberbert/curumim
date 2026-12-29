@@ -1,0 +1,26 @@
+#!/bin/sh
+# Aplica o papel de parede. Com um argumento, troca e memoriza a escolha.
+#   curumim-papel-de-parede [imagem]
+set -eu
+
+PADRAO=/usr/share/backgrounds/curumim-wallpaper.jpg
+ESCOLHA="${XDG_CONFIG_HOME:-$HOME/.config}/curumim/papel-de-parede"
+
+if [ $# -gt 0 ]; then
+	if [ ! -f "$1" ]; then
+		echo "Imagem não encontrada: $1" >&2
+		exit 1
+	fi
+	mkdir -p "$(dirname "$ESCOLHA")"
+	realpath -- "$1" >"$ESCOLHA"
+fi
+
+IMAGEM="$PADRAO"
+if [ -f "$ESCOLHA" ]; then
+	IMAGEM="$(cat "$ESCOLHA")"
+	# Escolha em pendrive já removido, arquivo apagado...
+	[ -f "$IMAGEM" ] || IMAGEM="$PADRAO"
+fi
+
+pkill -x swaybg || true
+setsid -f swaybg --mode fill --color '#14507f' --image "$IMAGEM" >/dev/null 2>&1

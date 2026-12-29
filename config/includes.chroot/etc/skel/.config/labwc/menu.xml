@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <!-- Botão direito na área de trabalho -->
+  <menu id="root-menu" label="Curumim">
+    <item label="Aplicativos" icon="applications-all">
+      <action name="Execute" command="fuzzel" />
+    </item>
+    <item label="Ícones Mágicos" icon="curumim">
+      <action name="Execute" command="curumim-magicos" />
+    </item>
+    <separator />
+    <item label="Arquivos" icon="system-file-manager">
+      <action name="Execute" command="thunar" />
+    </item>
+    <item label="Terminal" icon="utilities-terminal">
+      <action name="Execute" command="foot" />
+    </item>
+    <separator />
+    <item label="Aparência" icon="preferences-desktop-wallpaper">
+      <action name="Execute" command="curumim-ajustes aparencia" />
+    </item>
+    <item label="Resolução da tela" icon="preferences-desktop-display">
+      <action name="Execute" command="curumim-ajustes tela" />
+    </item>
+    <item label="Som" icon="multimedia-volume-control">
+      <action name="Execute" command="pavucontrol" />
+    </item>
+    <item label="Rede" icon="network-wired">
+      <action name="Execute" command="nm-connection-editor" />
+    </item>
+    <separator />
+    <item label="Sair" icon="gnome-shutdown">
+      <action name="Execute" command="curumim-sair" />
+    </item>
+  </menu>
+</openbox_menu>

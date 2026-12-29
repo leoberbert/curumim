@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Manual do Curumim
+Comment=Primeiros passos, atalhos e soluções
+Exec=curumim-manual
+Icon=system-help
+Categories=Documentation;
+Keywords=ajuda;manual;atalhos;

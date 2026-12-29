@@ -1,0 +1,78 @@
+# Login e compositor
+greetd
+tuigreet
+labwc
+xwayland
+
+# Painel, menu, terminal, papel de parede, notificações
+waybar
+# curumim-calendario, aberto pelo relógio
+gir1.2-gtk-3.0
+gir1.2-gtklayershell-0.1
+fuzzel
+foot
+swaybg
+mako-notifier
+brightnessctl
+
+# Captura de tela, área de transferência e bloqueio
+grim
+slurp
+wl-clipboard
+# Resolução da tela, usada por curumim-ajustes
+wlr-randr
+libnotify-bin
+swaylock
+
+# Arquivos: gvfs dá lixeira, pendrives, celulares e pastas de rede ao Thunar
+thunar
+thunar-volman
+thunar-archive-plugin
+tumbler
+gvfs
+gvfs-backends
+udisks2
+xdg-user-dirs
+xdg-utils
+desktop-file-utils
+
+# Rede
+network-manager
+# (network-manager-gnome é só um pacote de transição para este)
+network-manager-applet
+wpasupplicant
+
+# Áudio
+pipewire
+pipewire-audio
+pipewire-pulse
+wireplumber
+pavucontrol
+rtkit
+alsa-ucm-conf
+
+# Aceleração OpenGL (sem Vulkan: Labwc e GTK4 não precisam)
+libgl1-mesa-dri
+libegl-mesa0
+libgles2
+# eglinfo: curumim-sessao detecta com ele a falta de aceleração
+mesa-utils
+
+# Aparência. librsvg2-common é o carregador SVG do GTK: sem ele o Papirus some.
+# O tema adw-gtk3 não existe no Debian: scripts/container/montar-iso.sh o baixa.
+papirus-icon-theme
+adwaita-icon-theme
+bibata-cursor-theme
+librsvg2-common
+fonts-inter
+fonts-jetbrains-mono
+fonts-font-awesome
+fonts-dejavu-core
+
+# Tema escuro em libadwaita e Flatpak depende do portal
+gsettings-desktop-schemas
+dconf-gsettings-backend
+libglib2.0-bin
+xdg-desktop-portal-gtk
+# Compartilhar e gravar a tela
+xdg-desktop-portal-wlr

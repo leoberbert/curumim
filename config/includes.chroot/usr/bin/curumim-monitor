@@ -1,0 +1,78 @@
+#!/bin/bash
+# Dados do painel lateral que a Waybar não fornece sozinha.
+#   curumim-monitor sistema   nome, kernel e processador (uma vez)
+#   curumim-monitor cpu       gráfico do uso de CPU, uma linha JSON a cada 2 s
+#   curumim-monitor ip        endereço IPv4 da conexão em uso
+#   curumim-monitor ligado    há quanto tempo o sistema está ligado
+
+COLUNAS=14
+BLOCOS=(' ' ▁ ▂ ▃ ▄ ▅ ▆ ▇ █)
+
+grafico_cpu() {
+	local historico=() total_ant=0 ocioso_ant=0
+	local usuario nice sistema ocioso espera irq softirq steal
+	local i total uso nivel cima baixo
+	for ((i = 0; i < COLUNAS; i++)); do historico+=(0); done
+
+	# Descritor que nunca recebe dados: "read -t" vira uma pausa sem criar processos
+	exec {pausa}<> <(:)
+
+	while :; do
+		read -r _ usuario nice sistema ocioso espera irq softirq steal _ </proc/stat
+		ocioso=$((ocioso + espera))
+		total=$((usuario + nice + sistema + ocioso + irq + softirq + steal))
+		uso=0
+		if ((total_ant > 0 && total > total_ant)); then
+			uso=$((100 - 100 * (ocioso - ocioso_ant) / (total - total_ant)))
+		fi
+		total_ant=$total
+		ocioso_ant=$ocioso
+
+		# Duas linhas de blocos: 16 níveis de altura
+		historico=("${historico[@]:1}" "$uso")
+		cima=""
+		baixo=""
+		for i in "${historico[@]}"; do
+			nivel=$(((i * 16 + 99) / 100))
+			((nivel > 16)) && nivel=16
+			((nivel < 1)) && nivel=1
+			if ((nivel > 8)); then
+				cima+=${BLOCOS[nivel - 8]}
+				baixo+=█
+			else
+				cima+=' '
+				baixo+=${BLOCOS[nivel]}
+			fi
+		done
+		printf '{"text":"cpu: %d%%\\n<span font_family=\\"JetBrains Mono\\" background=\\"#07121c\\" foreground=\\"#4ade80\\">%s\\n%s</span>"}\n' \
+			"$uso" "$cima" "$baixo" || exit
+		read -rt 2 -u "$pausa"
+	done
+}
+
+case "${1:-}" in
+	sistema)
+		mhz="$(awk -F: '/^cpu MHz/ {printf "%d", $2; exit}' /proc/cpuinfo)"
+		kernel="$(uname -r)"
+		printf '{"text":"<b>Curumim %s</b>\\nKernel %s\\n%s núcleos @ %s MHz"}\n' \
+			"$(cat /usr/lib/curumim/versao)" "${kernel%%[+-]*}" "$(nproc)" "$mhz"
+		;;
+	cpu)
+		grafico_cpu
+		;;
+	ip)
+		# A Waybar mostra o IPv6 em redes com os dois, e ele não cabe no painel
+		ip="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
+		printf '{"text":"ip: %s"}\n' "${ip:-sem rede}"
+		;;
+	ligado)
+		read -r segundos _ </proc/uptime
+		segundos=${segundos%.*}
+		printf '{"text":"ligado há\\n%dd %dh %dmin"}\n' \
+			$((segundos / 86400)) $((segundos / 3600 % 24)) $((segundos / 60 % 60))
+		;;
+	*)
+		echo "Uso: curumim-monitor sistema|cpu|ip|ligado" >&2
+		exit 2
+		;;
+esac

@@ -1,0 +1,29 @@
+# Base que o debootstrap minbase não traz
+systemd-sysv
+systemd-timesyncd
+libpam-systemd
+dbus-user-session
+udev
+kmod
+procps
+iproute2
+iputils-ping
+less
+nano
+ca-certificates
+systemd-zram-generator
+# initramfs em zstd (sem ele o Debian cai para gzip, maior e mais lento)
+zstd
+
+# Exigidos pelo live-config para criar usuário, idioma e teclado
+user-setup
+sudo
+locales
+tzdata
+keyboard-configuration
+console-setup
+
+# Autorização gráfica (pkexec + agente)
+polkitd
+pkexec
+lxpolkit

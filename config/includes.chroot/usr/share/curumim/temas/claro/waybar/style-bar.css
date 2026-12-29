@@ -1,0 +1,108 @@
+/* Barra tradicional: fina, clara e perolada, como a do Kurumin */
+* {
+    font-family: "Inter", "FontAwesome";
+    font-size: 12px;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: linear-gradient(to bottom, #fbfcfd, #e9edf1 45%, #dbe1e7);
+    border-top: 1px solid #ffffff;
+    color: #24384c;
+}
+
+/* Botões de ícone */
+#custom-menu,
+#custom-magicos,
+#custom-navegador,
+#custom-arquivos,
+#custom-terminal {
+    min-width: 28px;
+    margin: 2px 1px;
+    border-radius: 6px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 20px 20px;
+}
+
+#custom-menu {
+    min-width: 34px;
+    margin-left: 3px;
+    background-size: 23px 23px;
+    background-image: url("/usr/share/icons/hicolor/scalable/apps/curumim.svg");
+}
+#custom-magicos { background-image: -gtk-icontheme("system-software-install"); }
+#custom-navegador { background-image: -gtk-icontheme("firefox-esr"); }
+#custom-arquivos { background-image: -gtk-icontheme("user-home"); }
+#custom-terminal { background-image: -gtk-icontheme("utilities-terminal"); }
+
+#network,
+#pulseaudio,
+#battery,
+#clock,
+#custom-sair {
+    margin: 2px 1px;
+    padding: 0 9px;
+    border-radius: 6px;
+}
+
+#custom-menu:hover,
+#custom-magicos:hover,
+#custom-navegador:hover,
+#custom-arquivos:hover,
+#custom-terminal:hover,
+#network:hover,
+#pulseaudio:hover,
+#battery:hover,
+#clock:hover,
+#custom-sair:hover {
+    background-color: #c9e2f3;
+}
+
+/* Janelas: relevo leve, a ativa fica "pressionada" */
+#taskbar {
+    margin-left: 6px;
+    padding-left: 6px;
+    border-left: 1px solid #c3ccd5;
+}
+
+#taskbar button {
+    margin: 2px;
+    padding: 0 10px;
+    border: 1px solid #c3ccd5;
+    border-radius: 6px;
+    color: #24384c;
+    background: linear-gradient(to bottom, #ffffff, #e6ebf0);
+}
+
+#taskbar button:hover { background: #eaf4fb; }
+
+#taskbar button.active {
+    background: linear-gradient(to bottom, #c4d3df, #dbe6ee);
+    border-color: #94a9bb;
+}
+
+#tray { margin: 2px; padding: 0 5px; }
+
+#network { padding: 0 6px 0 4px; }
+#network.disconnected { color: #b45309; }
+#clock { font-weight: 600; }
+#battery.warning { color: #b45309; }
+#battery.critical { color: #ffffff; background: #d13b3b; }
+#custom-sair { margin-right: 3px; }
+
+tooltip {
+    background: #f7f9fb;
+    border: 1px solid #b4c1cd;
+    border-radius: 8px;
+}
+
+tooltip label { color: #24384c; padding: 3px; }
+
+/* Menus da bandeja */
+menu { background: #f7f9fb; color: #24384c; }
+menu menuitem:hover { background: #c9e2f3; color: #14283b; }

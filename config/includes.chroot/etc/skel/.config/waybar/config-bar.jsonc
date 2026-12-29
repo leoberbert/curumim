@@ -1,0 +1,77 @@
+// Barra tradicional: menu | janelas | bandeja, rede, som, relógio e sair
+{
+    "layer": "top",
+    // Troca de cores ao vivo, feita por curumim-tema
+    "reload_style_on_change": true,
+    "position": "bottom",
+    "height": 30,
+    "spacing": 0,
+
+    "modules-left": ["custom/menu", "custom/magicos", "custom/navegador", "custom/arquivos", "custom/terminal", "wlr/taskbar"],
+    "modules-right": ["tray", "network", "pulseaudio", "battery", "clock", "custom/sair"],
+
+    "custom/menu": {
+        "format": " ",
+        "tooltip-format": "Aplicativos (tecla Super)",
+        "on-click": "pkill -x fuzzel || fuzzel"
+    },
+
+    // Atalhos também aqui: uma janela maximizada cobre a dock
+    "custom/magicos": { "format": " ", "tooltip-format": "Ícones Mágicos", "on-click": "curumim-magicos" },
+    "custom/navegador": { "format": " ", "tooltip-format": "Internet", "on-click": "firefox-esr" },
+    "custom/arquivos": { "format": " ", "tooltip-format": "Arquivos", "on-click": "thunar" },
+    "custom/terminal": { "format": " ", "tooltip-format": "Terminal", "on-click": "foot" },
+
+    "wlr/taskbar": {
+        "format": "{icon}  {title:.20}",
+        "icon-theme": "Papirus",
+        "icon-size": 16,
+        "tooltip-format": "{title}",
+        "on-click": "minimize-raise",
+        "on-click-middle": "close"
+    },
+
+    "tray": {
+        "icon-size": 16,
+        "spacing": 10
+    },
+    // Só o texto: o ícone, com a lista de redes Wi-Fi, é o do nm-applet na bandeja
+    "network": {
+        "format-wifi": "{essid:.16}",
+        "format-ethernet": "Cabo",
+        "format-linked": "Conectando",
+        "format-disconnected": "Sem rede",
+        "tooltip-format-wifi": "Wi-Fi {essid}  ·  sinal {signalStrength}%\n{ipaddr}",
+        "tooltip-format-ethernet": "{ifname}  ·  {ipaddr}",
+        "tooltip-format-disconnected": "Clique no ícone ao lado para escolher uma rede",
+        "on-click": "nm-connection-editor"
+    },
+    "pulseaudio": {
+        "format": "{icon}  {volume}%",
+        "format-muted": "\uf026  mudo",
+        "format-icons": ["\uf027", "\uf028"],
+        "tooltip-format": "{desc}",
+        "scroll-step": 5,
+        "on-click": "pavucontrol",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+    "battery": {
+        "format": "{icon}  {capacity}%",
+        "format-charging": "\uf0e7  {capacity}%",
+        "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
+        "tooltip-format": "{timeTo}",
+        "states": { "warning": 25, "critical": 10 }
+    },
+    "clock": {
+        "locale": "pt_BR.UTF-8",
+        "format": "{:L%a, %d %b   %H:%M}",
+        "tooltip-format": "{:L%A, %d de %B de %Y}",
+        // Segundo clique fecha; o Linux corta nomes de processo em 15 letras
+        "on-click": "pkill -x curumim-calenda || curumim-calendario"
+    },
+    "custom/sair": {
+        "format": "\uf011",
+        "tooltip-format": "Desligar, reiniciar ou sair",
+        "on-click": "pkill -x fuzzel || curumim-sair"
+    }
+}

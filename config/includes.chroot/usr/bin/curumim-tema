@@ -1,0 +1,33 @@
+#!/bin/sh
+# Troca o visual de todo o sistema entre modo claro e escuro.
+#   curumim-tema claro|escuro   aplica
+#   curumim-tema                mostra o modo em uso
+#
+# As cores ficam em /usr/share/curumim/temas/<modo>/ e são copiadas para
+# ~/.config. O modo claro é o padrão de um usuário novo.
+set -eu
+
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+INTERFACE=org.gnome.desktop.interface
+
+case "${1:-}" in
+	"")
+		case "$(gsettings get $INTERFACE color-scheme)" in
+			*dark*) echo escuro ;;
+			*) echo claro ;;
+		esac
+		exit ;;
+	claro) esquema=prefer-light tema=adw-gtk3 icones=Papirus-Light ;;
+	escuro) esquema=prefer-dark tema=adw-gtk3-dark icones=Papirus-Dark ;;
+	*)
+		echo "Uso: curumim-tema [claro|escuro]" >&2
+		exit 2 ;;
+esac
+
+# A Waybar percebe sozinha a mudança do seu CSS
+cp -r "/usr/share/curumim/temas/$1/." "$CONFIG/"
+gsettings set $INTERFACE gtk-theme "$tema"
+gsettings set $INTERFACE icon-theme "$icones"
+gsettings set $INTERFACE color-scheme "$esquema"
+makoctl reload || true
+pkill -HUP -x labwc || true

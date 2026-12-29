@@ -1,0 +1,19 @@
+# Não instala traduções e documentação que o Curumim não usa.
+# Para outro idioma: apague este arquivo e reinstale os pacotes desejados.
+path-exclude=/usr/share/locale/*
+path-include=/usr/share/locale/locale.alias
+path-include=/usr/share/locale/pt
+path-include=/usr/share/locale/pt/*
+path-include=/usr/share/locale/pt_BR
+path-include=/usr/share/locale/pt_BR/*
+path-exclude=/usr/share/man/??/*
+path-exclude=/usr/share/man/??_*/*
+path-include=/usr/share/man/pt/*
+path-include=/usr/share/man/pt_BR/*
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright
+
+# Seis variantes do cursor Bibata (~30 MB cada); o Curumim usa a Modern-Ice
+path-exclude=/usr/share/icons/Bibata-*
+path-include=/usr/share/icons/Bibata-Modern-Ice
+path-include=/usr/share/icons/Bibata-Modern-Ice/*

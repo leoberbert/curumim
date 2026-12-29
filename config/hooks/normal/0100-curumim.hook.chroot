@@ -1,0 +1,38 @@
+#!/bin/sh
+# Ajustes finais do sistema, dentro do chroot e com os pacotes já instalados.
+set -e
+
+# Idioma pré-gerado: o live-config não perde tempo gerando a cada boot
+sed -i 's/^# *\(pt_BR.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+update-locale LANG=pt_BR.UTF-8
+
+ln -sf /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime
+echo America/Sao_Paulo >/etc/timezone
+
+cat >/etc/default/keyboard <<FIM
+XKBMODEL="abnt2"
+XKBLAYOUT="br"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+FIM
+
+# Padrões de aparência (90_curumim.gschema.override)
+glib-compile-schemas /usr/share/glib-2.0/schemas
+
+# Aplicativos que rodam como root (GParted) seguem o mesmo tema
+mkdir -p /root/.config
+ln -sfn /etc/skel/.config/gtk-3.0 /root/.config/gtk-3.0
+
+# Identidade. ID=debian fica: ferramentas de terceiros dependem dele.
+VERSAO="$(cat /usr/lib/curumim/versao)"
+dpkg-divert --quiet --local --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+sed -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Curumim Linux $VERSAO\"/" \
+	-e "s/^NAME=.*/NAME=\"Curumim Linux\"/" \
+	/usr/lib/os-release.debian >/usr/lib/os-release
+# O live-build troca este link por uma cópia do original
+ln -sf ../usr/lib/os-release /etc/os-release
+
+# Sobras do debootstrap, que roda antes da regra curumim-enxuto do dpkg
+find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name pt ! -name pt_BR -exec rm -rf {} +

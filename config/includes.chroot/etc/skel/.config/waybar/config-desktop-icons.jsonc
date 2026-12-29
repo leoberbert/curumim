@@ -1,0 +1,44 @@
+// Ícones da área de trabalho, na coluna da esquerda. O Labwc não desenha ícones no
+// fundo; esta barra transparente faz esse papel sem X11.
+{
+    "name": "icones",
+    "layer": "bottom",
+    "position": "left",
+    "exclusive": false,
+    "width": 112,
+    "margin-top": 14,
+    "margin-left": 8,
+    "spacing": 10,
+
+    "modules-left": [
+        "custom/computador",
+        "custom/manual",
+        "custom/magicos",
+        "custom/desligar"
+    ],
+
+    "custom/computador": {
+        "format": "Meu\nComputador",
+        "justify": "center",
+        "tooltip": false,
+        "on-click": "thunar computer:///"
+    },
+    "custom/manual": {
+        "format": "Manual",
+        "justify": "center",
+        "tooltip": false,
+        "on-click": "curumim-manual"
+    },
+    "custom/magicos": {
+        "format": "Ícones\nMágicos",
+        "justify": "center",
+        "tooltip": false,
+        "on-click": "curumim-magicos"
+    },
+    "custom/desligar": {
+        "format": "Desligar",
+        "justify": "center",
+        "tooltip": false,
+        "on-click": "pkill -x fuzzel || curumim-sair"
+    }
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Monitor do sistema
+GenericName=btop
+Comment=Uso de processador, memória, disco e rede
+Exec=btop
+Terminal=true
+Icon=utilities-system-monitor
+Categories=System;Monitor;
+Keywords=btop;processos;memória;cpu;tarefas;

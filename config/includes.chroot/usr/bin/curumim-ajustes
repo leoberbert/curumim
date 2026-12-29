@@ -1,0 +1,360 @@
+#!/usr/bin/python3
+"""Ajustes do Curumim: modo claro ou escuro, papel de parede e tela.
+
+  curumim-ajustes [aparencia|tela|mais]   abre a janela
+  curumim-ajustes restaurar-tela          reaplica a resolução salva (usado no login)
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "curumim"
+TELA_SALVA = CONFIG / "tela.json"
+FUNDOS = Path("/usr/share/backgrounds")
+FUNDO_PADRAO = FUNDOS / "curumim-wallpaper.jpg"
+ESCALAS = [1.0, 1.25, 1.5, 1.75, 2.0]
+SEGUNDOS_PARA_CONFIRMAR = 15
+
+
+def ler_monitores():
+    saida = subprocess.run(["wlr-randr", "--json"], capture_output=True, text=True, check=True)
+    return [monitor for monitor in json.loads(saida.stdout) if monitor["enabled"]]
+
+
+def modos(monitor):
+    """Um modo por resolução (o de maior frequência), da maior para a menor."""
+    melhores = {}
+    for modo in monitor["modes"]:
+        chave = (modo["width"], modo["height"])
+        # A frequência em uso tem preferência, para não trocá-la sem querer
+        if chave not in melhores or modo["current"] or (
+            not melhores[chave]["current"] and modo["refresh"] > melhores[chave]["refresh"]
+        ):
+            melhores[chave] = modo
+    return sorted(melhores.values(), key=lambda m: (m["width"] * m["height"]), reverse=True)
+
+
+def texto_modo(modo):
+    return f"{modo['width']}x{modo['height']}@{modo['refresh']:f}Hz"
+
+
+def estado_atual(monitor):
+    modo = next((m for m in monitor["modes"] if m["current"]), None)
+    return {"modo": texto_modo(modo) if modo else None, "escala": monitor["scale"]}
+
+
+def aplicar_tela(nome, estado):
+    comando = ["wlr-randr", "--output", nome, "--scale", str(estado["escala"])]
+    if estado["modo"]:
+        comando += ["--mode", estado["modo"]]
+    return subprocess.run(comando).returncode == 0
+
+
+def ler_tela_salva():
+    try:
+        return json.loads(TELA_SALVA.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def restaurar_tela():
+    salvas = ler_tela_salva()
+    if not salvas:
+        return
+    for monitor in ler_monitores():
+        estado = salvas.get(monitor["name"])
+        # Outro monitor na mesma entrada pode não ter o modo salvo
+        if estado and estado["modo"] in map(texto_modo, monitor["modes"]):
+            aplicar_tela(monitor["name"], estado)
+
+
+def abrir_janela(pagina_inicial):
+    import gi
+
+    gi.require_version("Gdk", "4.0")
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk
+
+    class Aparencia(Adw.PreferencesPage):
+        def __init__(self):
+            super().__init__(title="Aparência", icon_name="applications-graphics-symbolic")
+            self.add(self.modos())
+            grupo = Adw.PreferencesGroup(title="Papel de parede")
+            self.add(grupo)
+
+            grade = Gtk.FlowBox(
+                selection_mode=Gtk.SelectionMode.NONE,
+                homogeneous=True,
+                min_children_per_line=2,
+                max_children_per_line=3,
+                row_spacing=10,
+                column_spacing=10,
+            )
+            imagens = sorted(p for p in FUNDOS.iterdir() if p.suffix in (".jpg", ".png"))
+            imagens.sort(key=lambda p: p != FUNDO_PADRAO)
+            for imagem in imagens:
+                miniatura = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(imagem), 400, -1, True)
+                botao = Gtk.Button(
+                    child=Gtk.Picture(
+                        paintable=Gdk.Texture.new_for_pixbuf(miniatura),
+                        content_fit=Gtk.ContentFit.COVER,
+                        height_request=110,
+                    ),
+                    css_classes=["card"],
+                    overflow=Gtk.Overflow.HIDDEN,
+                )
+                botao.connect("clicked", lambda _b, p=imagem: self.usar(p))
+                grade.append(botao)
+            grupo.add(grade)
+
+            outros = Adw.PreferencesGroup()
+            linha = Adw.ActionRow(
+                title="Usar uma foto minha", subtitle="Escolha uma imagem do computador"
+            )
+            escolher = Gtk.Button(label="Escolher…", valign=Gtk.Align.CENTER)
+            escolher.connect("clicked", self.escolher)
+            linha.add_suffix(escolher)
+            linha.set_activatable_widget(escolher)
+            outros.add(linha)
+            self.add(outros)
+
+        def modos(self):
+            atual = subprocess.run(["curumim-tema"], capture_output=True, text=True).stdout.strip()
+            caixa = Gtk.Box(spacing=12, homogeneous=True)
+            for modo, nome, icone in (
+                ("claro", "Claro", "weather-clear"),
+                ("escuro", "Escuro", "weather-clear-night"),
+            ):
+                conteudo = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, margin_top=8, margin_bottom=8)
+                conteudo.append(Gtk.Image(icon_name=icone, pixel_size=32))
+                conteudo.append(Gtk.Label(label=nome, css_classes=["heading"]))
+                if modo == atual:
+                    conteudo.append(Gtk.Image(icon_name="object-select-symbolic"))
+                botao = Gtk.Button(child=conteudo, css_classes=["suggested-action" if modo == atual else "card"])
+                botao.connect("clicked", self.usar_modo, modo)
+                caixa.append(botao)
+            grupo = Adw.PreferencesGroup(
+                title="Modo",
+                description="Programas que já estão abertos mudam quando forem reabertos.",
+            )
+            grupo.add(caixa)
+            return grupo
+
+        def usar_modo(self, _botao, modo):
+            subprocess.run(["curumim-tema", modo])
+            # Um programa aberto não relê a paleta: a janela renasce nas cores novas
+            os.execv(sys.argv[0], [sys.argv[0], "aparencia"])
+
+        def usar(self, caminho):
+            subprocess.run(["curumim-papel-de-parede", str(caminho)])
+
+        def escolher(self, _botao):
+            filtro = Gtk.FileFilter(name="Imagens")
+            for tipo in ("image/jpeg", "image/png", "image/webp"):
+                filtro.add_mime_type(tipo)
+            dialogo = Gtk.FileDialog(title="Escolha uma imagem", default_filter=filtro)
+            pasta = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
+            if pasta:
+                dialogo.set_initial_folder(Gio.File.new_for_path(pasta))
+            dialogo.open(self.get_root(), None, self.ao_escolher)
+
+        def ao_escolher(self, dialogo, resultado):
+            try:
+                arquivo = dialogo.open_finish(resultado)
+            except GLib.Error:
+                return  # cancelado
+            self.usar(arquivo.get_path())
+
+    class Tela(Adw.PreferencesPage):
+        def __init__(self):
+            super().__init__(title="Tela", icon_name="video-display-symbolic")
+            monitores = ler_monitores()
+            for monitor in monitores:
+                self.add(self.grupo(monitor, len(monitores) > 1))
+
+        def grupo(self, monitor, varios):
+            grupo = Adw.PreferencesGroup(
+                title=monitor["name"] if varios else "",
+                description="Imagem pequena ou borrada? Escolha a opção marcada como recomendada.",
+            )
+            atual = estado_atual(monitor)
+
+            lista = modos(monitor)
+            nomes = [
+                f"{m['width']} × {m['height']}" + (" (recomendada)" if m["preferred"] else "")
+                for m in lista
+            ]
+            resolucao = Adw.ComboRow(
+                title="Resolução",
+                icon_name="video-display",
+                model=Gtk.StringList.new(nomes),
+                sensitive=bool(lista),
+            )
+            textos = [texto_modo(m) for m in lista]
+            if atual["modo"] in textos:
+                resolucao.set_selected(textos.index(atual["modo"]))
+
+            escalas = sorted({*ESCALAS, atual["escala"]})
+            tamanho = Adw.ComboRow(
+                title="Tamanho dos textos e ícones",
+                icon_name="zoom-in",
+                model=Gtk.StringList.new([f"{e:.0%}" for e in escalas]),
+            )
+            tamanho.set_selected(escalas.index(atual["escala"]))
+
+            aplicar = Gtk.Button(
+                label="Aplicar",
+                halign=Gtk.Align.CENTER,
+                margin_top=18,
+                css_classes=["pill", "suggested-action"],
+                sensitive=False,
+            )
+
+            def escolhido():
+                return {
+                    "modo": textos[resolucao.get_selected()] if textos else None,
+                    "escala": escalas[tamanho.get_selected()],
+                }
+
+            def ao_mudar(*_):
+                aplicar.set_sensitive(escolhido() != atual)
+
+            def ao_aplicar(_botao):
+                anterior, novo = dict(atual), escolhido()
+                if not aplicar_tela(monitor["name"], novo):
+                    aviso = Adw.AlertDialog(
+                        heading="Esta opção não funcionou",
+                        body="A sua tela não aceitou. Nada foi alterado.",
+                    )
+                    aviso.add_response("ok", "Entendi")
+                    aviso.present(self.get_root())
+                    return
+                self.confirmar(monitor["name"], anterior, novo, terminou)
+
+            def terminou(estado):
+                atual.update(estado)
+                if textos and estado["modo"] in textos:
+                    resolucao.set_selected(textos.index(estado["modo"]))
+                tamanho.set_selected(escalas.index(estado["escala"]))
+                ao_mudar()
+
+            resolucao.connect("notify::selected", ao_mudar)
+            tamanho.connect("notify::selected", ao_mudar)
+            aplicar.connect("clicked", ao_aplicar)
+            for item in (resolucao, tamanho, aplicar):
+                grupo.add(item)
+            return grupo
+
+        def confirmar(self, nome, anterior, novo, terminou):
+            """Volta sozinho se ninguém confirmar: a tela pode ter ficado preta."""
+            restante = SEGUNDOS_PARA_CONFIRMAR
+            dialogo = Adw.AlertDialog(heading="Ficou bom assim?")
+            dialogo.add_response("voltar", "Voltar como estava")
+            dialogo.add_response("manter", "Manter")
+            dialogo.set_response_appearance("manter", Adw.ResponseAppearance.SUGGESTED)
+            dialogo.set_close_response("voltar")
+            # Enter às cegas, com a tela preta, não pode confirmar
+            dialogo.set_default_response("voltar")
+
+            def mostrar():
+                dialogo.set_body(f"A tela volta como estava em {restante} segundos.")
+
+            def contar():
+                nonlocal restante
+                restante -= 1
+                if restante == 0:
+                    dialogo.close()
+                    return GLib.SOURCE_REMOVE
+                mostrar()
+                return GLib.SOURCE_CONTINUE
+
+            relogio = GLib.timeout_add_seconds(1, contar)
+
+            def respondeu(_dialogo, resposta):
+                if restante > 0:
+                    GLib.source_remove(relogio)
+                if resposta == "manter":
+                    CONFIG.mkdir(parents=True, exist_ok=True)
+                    TELA_SALVA.write_text(json.dumps({**ler_tela_salva(), nome: novo}, indent=2))
+                    terminou(novo)
+                else:
+                    aplicar_tela(nome, anterior)
+                    terminou(anterior)
+
+            dialogo.connect("response", respondeu)
+            mostrar()
+            dialogo.present(self.get_root())
+
+    class Mais(Adw.PreferencesPage):
+        def __init__(self):
+            super().__init__(title="Som e rede", icon_name="audio-volume-high-symbolic")
+            grupo = Adw.PreferencesGroup()
+            for titulo, descricao, icone, comando in (
+                ("Som", "Volume, microfone e caixas de som", "multimedia-volume-control", "pavucontrol"),
+                ("Rede", "Wi-Fi, cabo e VPN", "network-wired", "nm-connection-editor"),
+            ):
+                linha = Adw.ActionRow(title=titulo, subtitle=descricao, activatable=True)
+                linha.add_prefix(Gtk.Image(icon_name=icone, pixel_size=32))
+                linha.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+                linha.connect("activated", lambda _l, c=comando: subprocess.Popen([c]))
+                grupo.add(linha)
+            self.add(grupo)
+
+    class Aplicativo(Adw.Application):
+        def __init__(self):
+            super().__init__(
+                application_id="br.org.curumim.Ajustes",
+                flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
+            )
+            self.pilha = None
+
+        def do_command_line(self, linha):
+            argumentos = linha.get_arguments()[1:]
+            if self.pilha is None:
+                self.montar()
+            if argumentos:
+                self.pilha.set_visible_child_name(argumentos[0])
+            self.props.active_window.present()
+            return 0
+
+        def montar(self):
+            self.pilha = Adw.ViewStack()
+            for nome, pagina in (("aparencia", Aparencia()), ("tela", Tela()), ("mais", Mais())):
+                self.pilha.add_titled_with_icon(
+                    pagina, nome, pagina.get_title(), pagina.get_icon_name()
+                )
+            cabecalho = Adw.HeaderBar(
+                title_widget=Adw.ViewSwitcher(
+                    stack=self.pilha, policy=Adw.ViewSwitcherPolicy.WIDE
+                )
+            )
+            visao = Adw.ToolbarView(content=self.pilha)
+            visao.add_top_bar(cabecalho)
+            Adw.ApplicationWindow(
+                application=self,
+                title="Ajustes",
+                default_width=720,
+                default_height=600,
+                content=visao,
+            )
+
+    argumentos = [sys.argv[0]] + ([pagina_inicial] if pagina_inicial else [])
+    return Aplicativo().run(argumentos)
+
+
+def main():
+    opcao = sys.argv[1] if len(sys.argv) > 1 else None
+    if opcao == "restaurar-tela":
+        restaurar_tela()
+        return 0
+    if opcao in (None, "aparencia", "tela", "mais"):
+        return abrir_janela(opcao)
+    print("Uso: curumim-ajustes [aparencia|tela|mais|restaurar-tela]", file=sys.stderr)
+    return 2
+
+
+sys.exit(main())

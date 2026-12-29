@@ -1,0 +1,5 @@
+# Oculta do menu a entrada de mesmo nome em /usr/share/applications
+[Desktop Entry]
+Type=Application
+Name=org.xfce.mousepad-settings
+Hidden=true

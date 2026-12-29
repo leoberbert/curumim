@@ -1,0 +1,31 @@
+# Compactados: o xarchiver é só a janela; zip/unzip/7zip fazem o trabalho
+xarchiver
+zip
+unzip
+7zip
+
+# Texto, PDF e imagens
+mousepad
+hunspell-pt-br
+evince
+ristretto
+webp-pixbuf-loader
+
+# Navegador, em português; também abre o manual
+firefox-esr
+firefox-esr-l10n-pt-br
+fonts-noto-color-emoji
+
+# Vídeo e música
+mpv
+
+# Sistema (tradição Kurumin)
+btop
+fastfetch
+gparted
+# xhost, usado por curumim-gparted
+x11-xserver-utils
+# Formatos que o GParted cria e repara
+dosfstools
+ntfs-3g
+exfatprogs

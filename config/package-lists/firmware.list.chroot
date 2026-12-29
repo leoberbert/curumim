@@ -1,0 +1,20 @@
+# Escolhidos um a um: o metapacote e o --firmware-chroot do live-build trazem
+# também firmware de servidor, captura de TV e placas SCSI.
+
+# Wi-Fi e rede
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+wireless-regdb
+
+# Vídeo
+firmware-amd-graphics
+firmware-intel-graphics
+firmware-nvidia-graphics
+firmware-misc-nonfree
+
+# Áudio de notebooks
+firmware-sof-signed
+firmware-intel-sound

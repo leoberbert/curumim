@@ -1,0 +1,9 @@
+#!/bin/sh
+# O GParted roda como root pelo Xwayland, que só aceita o usuário da sessão.
+# O Debian desativa a liberação automática do próprio GParted; aqui o root
+# ganha acesso à tela só enquanto o programa está aberto.
+xhost +SI:localuser:root >/dev/null
+/usr/sbin/gparted "$@"
+codigo=$?
+xhost -SI:localuser:root >/dev/null
+exit "$codigo"

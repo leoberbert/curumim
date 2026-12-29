@@ -1,0 +1,3 @@
+#!/bin/sh
+# Abre o manual no navegador padrão
+exec xdg-open file:///usr/share/curumim/manual/index.html
