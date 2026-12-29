@@ -1,7 +1,26 @@
+<div align="center">
+
+<img src="assets/curumim.svg" alt="" width="112">
+
 # Curumim Linux
 
-Sucessor espiritual do Kurumin: um Debian live leve, bonito e fácil de usar, em
-português e com Wayland. Este repositório gera a ISO.
+**O espírito do Kurumin vive.**
+
+Debian leve, bonito e fácil de usar, em português
+
+<a href="https://github.com/leoberbert/curumim/releases"><img src="docs/imagens/baixar.svg" alt="Baixar o Curumim" width="340"></a>
+
+[![Gerar release](https://github.com/leoberbert/curumim/actions/workflows/release.yml/badge.svg)](https://github.com/leoberbert/curumim/actions/workflows/release.yml)
+![Debian 13](https://img.shields.io/badge/Debian-13%20trixie-4C566A?logo=debian&logoColor=white&labelColor=2E3440)
+![Wayland](https://img.shields.io/badge/Wayland-Labwc-4C566A?logo=wayland&logoColor=white&labelColor=2E3440)
+![ISO](https://img.shields.io/badge/ISO-menos%20de%201%20GB-4C566A?labelColor=2E3440)
+[![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-4C566A?labelColor=2E3440)](LICENSE)
+
+[Baixar e usar](#baixar-e-usar) · [Telas](#telas) · [Instalador](#instalador) · [Driver da NVIDIA](#driver-da-nvidia) · [Gerar a ISO](#gerar-a-iso-no-arch-linux)
+
+</div>
+
+![Área de trabalho do Curumim](docs/imagens/area-de-trabalho.webp)
 
 **Versão 0.2-beta2:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
 texto, PDF, imagens, vídeo, compactador e particionador. A loja LinuxToys (com
@@ -9,7 +28,17 @@ LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágic
 do pendrive, sem instalar, e pode ser instalado no computador em **menos de dois minutos**
 ([veja a medição](#tempo-de-instalação)).
 
-![Área de trabalho do Curumim](docs/imagens/area-de-trabalho.webp)
+## Baixar e usar
+
+1. Baixe o arquivo `.iso` na [página de versões](https://github.com/leoberbert/curumim/releases).
+2. Copie-o para um pendrive com [Ventoy](https://www.ventoy.net) ou grave-o com o
+   [balenaEtcher](https://etcher.balena.io), que apaga o pendrive.
+3. Inicie o computador pelo pendrive e experimente. Nada muda no seu disco.
+4. Gostou? Clique em **Instalar**, na área de trabalho.
+
+Na sessão do pendrive, o usuário é `curumim` e a senha é `live`.
+
+## Telas
 
 | | |
 | --- | --- |
