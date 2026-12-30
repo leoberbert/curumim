@@ -1,0 +1,51 @@
+#!/usr/bin/python3
+"""Corrige duas frases da tradução do Calamares, que mostram "1" no lugar do valor.
+
+A tradução vai compactada dentro do programa, que não aceita outra por cima. As frases
+novas têm o mesmo tamanho das antigas: só o bloco compactado muda, e ele precisa caber
+no lugar do original.
+"""
+
+import struct
+import subprocess
+
+PROGRAMA = "/usr/bin/calamares"
+ZSTD = b"\x28\xb5\x2f\xfd"
+FRASES = {
+    "Configure timezone para 1": "Fuso horário definido: %1",
+    "modelo teclado foi configurado para 1": "Modelo de teclado configurado para %1",
+}
+
+
+def zstd(dados, *opcoes):
+    saida = subprocess.run(["zstd", "-q", "-c", *opcoes], input=dados, capture_output=True)
+    return saida.stdout if saida.returncode == 0 else b""
+
+
+with open(PROGRAMA, "rb") as f:
+    programa = bytearray(f.read())
+
+trocas = {a.encode("utf-16-be"): n.encode("utf-16-be") for a, n in FRASES.items()}
+inicio = programa.find(ZSTD)
+while inicio >= 0:
+    # O Qt grava o tamanho do bloco logo antes dele
+    tamanho = struct.unpack_from(">I", programa, inicio - 4)[0]
+    traducao = zstd(bytes(programa[inicio : inicio + tamanho]), "-d")
+    if all(antiga in traducao for antiga in trocas):
+        break
+    inicio = programa.find(ZSTD, inicio + 4)
+else:
+    raise SystemExit("Tradução do Calamares mudou: confira o Resumo do instalador e, se estiver certo, apague este hook.")
+
+for antiga, nova in trocas.items():
+    assert len(antiga) == len(nova)
+    traducao = traducao.replace(antiga, nova)
+novo = zstd(traducao, "--ultra", "-22", "--no-check", f"--stream-size={len(traducao)}")
+if not 0 < len(novo) <= tamanho or zstd(novo, "-d") != traducao:
+    raise SystemExit("A tradução corrigida do Calamares não coube no programa.")
+
+struct.pack_into(">I", programa, inicio - 4, len(novo))
+programa[inicio : inicio + len(novo)] = novo
+with open(PROGRAMA, "wb") as f:
+    f.write(programa)
+print(f"Tradução do instalador corrigida ({tamanho} -> {len(novo)} bytes)")

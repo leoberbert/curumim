@@ -6,13 +6,18 @@ if pgrep -x calamares >/dev/null; then
 	exit
 fi
 
+# Dois cliques no ícone abririam tudo em dobro
+exec 9>"$XDG_RUNTIME_DIR/curumim-instalar"
+flock -n 9 || exit
+
 # Partição EFI em algum disco que não seja o próprio pendrive
 tem_uefi() {
+	# A mídia pode ser o disco inteiro ou uma partição: o último da lista é sempre o disco
 	midia=$(findmnt -no SOURCE /run/live/medium)
-	pai=$(lsblk -no PKNAME "$midia" 2>/dev/null | head -n 1)
+	pendrive=$(lsblk -nrso NAME "$midia" 2>/dev/null | tail -n 1)
 	lsblk -rno PKNAME,PARTTYPE |
 		grep -i ' c12a7328-f81f-11d2-ba4b-00a0c93ec93b$' |
-		grep -qv "^${pai:-nenhum} "
+		grep -qv "^${pendrive:-nenhum} "
 }
 if [ ! -d /sys/firmware/efi ] && tem_uefi; then
 	/usr/lib/curumim/aviso-modo-boot || exit
