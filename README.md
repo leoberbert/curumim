@@ -73,17 +73,18 @@ memória, o que é bem mais rápido do que em disco.
 
 ## Lançar uma versão
 
-No GitHub, abra **Actions > Gerar release > Run workflow** e informe a versão (`0.2`, `1.0.1`
-ou `1.0-beta1`). O resto é automático: a versão é gravada nos arquivos, a ISO é gerada e
-testada em BIOS e UEFI, e só então saem o commit, a tag `v0.2` e a release com a ISO, o
-SHA-256 e a lista de pacotes. Versões com `-alfa`, `-beta` ou `-rc` saem como pré-lançamento.
+No GitHub, abra **Actions > Gerar release > Run workflow**. Com a versão em branco, sai a
+próxima (`1.0` → `1.1`, `1.0.1` → `1.0.2`, `1.1-beta1` → `1.1-beta2`); para escolher outra,
+digite-a. O resto é automático: a versão é gravada nos arquivos, a ISO é gerada e testada em
+BIOS e UEFI, e só então saem o commit, a tag e a release com a ISO, o SHA-256 e a lista de
+pacotes. Versões com `-alfa`, `-beta` ou `-rc` saem como pré-lançamento.
 
-Não envie commits para a `main` durante a geração: a gravação da versão seria recusada. Se algo
-falhar, a tag é desfeita e basta executar de novo.
+Commits enviados para a `main` durante a geração ficam para a versão seguinte. Se algo falhar,
+a tag é desfeita e basta executar de novo.
 
-Com o GitHub CLI: `gh workflow run release.yml -f versao=0.2`
+Com o GitHub CLI: `gh workflow run release.yml` ou, com a versão, `-f versao=1.0`.
 
-Para mudar a versão só no seu computador, use `./scripts/definir-versao.sh 0.2`.
+Para mudar a versão só no seu computador, use `./scripts/definir-versao.sh 1.0`.
 
 ## Testar no QEMU
 

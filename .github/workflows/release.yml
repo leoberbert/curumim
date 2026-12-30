@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       versao:
-        description: "Versão (exemplos: 0.2, 1.0.1, 1.0-beta1)"
-        required: true
+        description: "Versão (exemplos: 1.0, 1.0.1, 1.1-beta1). Vazio: a próxima"
+        required: false
         type: string
 
 concurrency: release
@@ -15,7 +15,6 @@ permissions:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  VERSAO: ${{ inputs.versao }}
 
 jobs:
   release:
@@ -26,8 +25,12 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Definir a versão nos arquivos
+        env:
+          PEDIDA: ${{ inputs.versao }}
         run: |
-          ./scripts/definir-versao.sh "$VERSAO"
+          ./scripts/definir-versao.sh "$PEDIDA"
+          VERSAO="$(cat VERSION)"
+          echo "VERSAO=$VERSAO" >>"$GITHUB_ENV"
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSAO"; then
             echo "::error::A versão $VERSAO já foi lançada"
             exit 1
@@ -57,7 +60,12 @@ jobs:
           git add VERSION README.md
           git diff --cached --quiet || git commit -m "Versão $VERSAO"
           git tag "v$VERSAO"
-          git push --atomic origin "HEAD:$GITHUB_REF_NAME" "v$VERSAO"
+          # A tag marca o que foi gerado; a branch pode ter avançado durante o build
+          git push origin "HEAD:$GITHUB_REF_NAME" || {
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          }
+          git push origin "v$VERSAO"
 
       - name: Publicar a release
         run: |
