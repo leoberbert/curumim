@@ -7,10 +7,6 @@ on:
         description: "Versão (exemplos: 0.2, 1.0.1, 1.0-beta1)"
         required: true
         type: string
-      rascunho:
-        description: "Só rascunho: revisar antes de publicar"
-        type: boolean
-        default: false
 
 concurrency: release
 
@@ -64,8 +60,6 @@ jobs:
           git push --atomic origin "HEAD:$GITHUB_REF_NAME" "v$VERSAO"
 
       - name: Publicar a release
-        env:
-          RASCUNHO: ${{ inputs.rascunho }}
         run: |
           iso="curumim-$VERSAO-amd64.iso"
           cat >notas.md <<FIM
@@ -78,7 +72,6 @@ jobs:
           FIM
           opcoes=()
           [[ "$VERSAO" == *-* ]] && opcoes+=(--prerelease)
-          [ "$RASCUNHO" = true ] && opcoes+=(--draft)
           gh release create "v$VERSAO" --verify-tag --title "Curumim Linux $VERSAO" \
             --notes-file notas.md --generate-notes "${opcoes[@]}" \
             "dist/$iso" "dist/$iso.sha256" "dist/curumim-$VERSAO-amd64.pacotes"
