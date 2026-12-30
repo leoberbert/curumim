@@ -8,7 +8,7 @@
     "spacing": 0,
 
     "modules-left": ["custom/menu", "custom/magicos", "custom/navegador", "custom/arquivos", "custom/terminal", "wlr/taskbar"],
-    "modules-right": ["tray", "network", "pulseaudio", "battery", "clock"],
+    "modules-right": ["tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
 
     "custom/menu": {
         "format": " ",
@@ -61,6 +61,14 @@
         "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
         "tooltip-format": "{timeTo}",
         "states": { "warning": 25, "critical": 10 }
+    },
+    // Some sozinho em computador sem Bluetooth
+    "bluetooth": {
+        "format": "\uf294",
+        "format-connected": "\uf294  {device_alias}",
+        "format-no-controller": "",
+        "tooltip-format": "Bluetooth",
+        "on-click": "blueman-manager"
     },
     "clock": {
         // Mostra na hora as mudanças feitas em Ajustes

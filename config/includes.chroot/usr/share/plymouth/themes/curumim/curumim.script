@@ -19,6 +19,10 @@ for (i = 0; i < PONTOS; i++) {
 quadro = 0;
 fun animar() {
     quadro++;
+    # Só o que muda é redesenhado; definir a cor força a tela inteira. Sem isso, o
+    # fundo e a marca somem quando o driver de vídeo entra depois do Plymouth.
+    if (quadro % 25 == 0)
+        Window.SetBackgroundTopColor(0.039, 0.078, 0.141);
     for (i = 0; i < PONTOS; i++)
         pontos[i].SetOpacity(0.6 + 0.4 * Math.Sin(quadro * 0.12 - i * 0.9));
 }

@@ -10,3 +10,7 @@ monospace-font-name='JetBrains Mono 10'
 
 [org.gnome.desktop.wm.preferences]
 button-layout='icon:minimize,maximize,close'
+
+# A barra já tem o ícone do Bluetooth
+[org.blueman.general]
+plugin-list=['!StatusNotifierItem', '!StatusIcon']

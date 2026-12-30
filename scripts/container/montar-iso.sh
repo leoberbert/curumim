@@ -29,6 +29,7 @@ ICONES="$INCLUDES/usr/share/icons/hicolor/scalable/apps"
 GRUB=config/bootloaders/grub-pc
 mkdir -p "$FUNDOS" "$ICONES"
 rsvg-convert -w 1280 -h 720 /src/assets/boot.svg -o "$GRUB/splash.png"
+rsvg-convert /src/assets/splash/carregando.svg -o "$GRUB/carregando.png"
 for fundo in /src/assets/fundos/*.svg; do
 	rsvg-convert -w 2560 -h 1440 "$fundo" -o "$INCLUDES/usr/share/backgrounds/$(basename "$fundo" .svg).png"
 done
@@ -68,7 +69,7 @@ grub-mkfont -s 14 -o "$GRUB/live-theme/dejavu14.pf2" /usr/share/fonts/truetype/d
 # O sistema instalado usa o mesmo tema no menu de inicialização
 TEMA_GRUB="$INCLUDES/usr/share/grub/themes/curumim"
 mkdir -p "$TEMA_GRUB"
-cp "$GRUB/splash.png" "$GRUB"/live-theme/*.pf2 "$TEMA_GRUB/"
+cp "$GRUB/splash.png" "$GRUB/carregando.png" "$GRUB"/live-theme/*.pf2 "$TEMA_GRUB/"
 sed 's|"../splash.png"|"splash.png"|' "$GRUB/live-theme/theme.txt" >"$TEMA_GRUB/theme.txt"
 
 # Usuário novo começa no modo claro (curumim-tema troca depois)

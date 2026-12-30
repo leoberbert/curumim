@@ -25,6 +25,10 @@ plymouth-set-default-theme curumim
 # Padrões de aparência (90_curumim.gschema.override)
 glib-compile-schemas /usr/share/glib-2.0/schemas
 
+# Cursor de quem não recebe XCURSOR_THEME, como os aplicativos que rodam como root
+update-alternatives --install /usr/share/icons/default/index.theme x-cursor-theme \
+	/usr/share/curumim/cursor.theme 200
+
 # Aplicativos que rodam como root (GParted) seguem o mesmo tema
 mkdir -p /root/.config
 ln -sfn /etc/skel/.config/gtk-3.0 /root/.config/gtk-3.0

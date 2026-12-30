@@ -8,6 +8,7 @@ import glob
 import os
 import re
 import shutil
+import subprocess
 
 import libcalamares
 from libcalamares.utils import check_target_env_call, debug, warning
@@ -122,16 +123,41 @@ def grub_uefi():
     executar("dpkg", "--install", *pacote("grub-efi-amd64"))
     # O GRUB assinado do Debian só procura a configuração em EFI/debian.
     # A cópia extra em EFI/BOOT permite iniciar um disco externo em outro computador.
-    comando = [
+    executar(
         "grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi",
-        "--bootloader-id=debian", "--force-extra-removable", "--recheck",
-    ]
+        "--bootloader-id=debian", "--force-extra-removable", "--recheck", "--no-nvram",
+    )
+    # Sem isto, cada atualização do GRUB criaria de novo a entrada "debian"
+    responder(
+        "grub-efi-amd64 grub2/force_efi_extra_removable boolean true",
+        "grub-efi-amd64 grub2/update_nvram boolean false",
+    )
     try:
-        executar(*comando)
-    except Exception as erro:
-        warning(f"grub-install não gravou na memória da UEFI: {erro}")
-        executar(*comando, "--no-nvram")
-    responder("grub-efi-amd64 grub2/force_efi_extra_removable boolean true")
+        registrar_na_uefi()
+    except (OSError, subprocess.CalledProcessError) as erro:
+        # O disco ainda inicia por EFI/BOOT
+        warning(f"A entrada de inicialização não foi gravada na UEFI: {erro}")
+
+
+def registrar_na_uefi():
+    """Cria a entrada "Curumim" no menu da placa-mãe; o grub-install a chamaria de debian."""
+    def saida(*comando):
+        return subprocess.run(comando, check=True, capture_output=True, text=True).stdout
+
+    # Restos de instalações anteriores, em partições que não existem mais
+    for linha in saida("efibootmgr").splitlines():
+        entrada = re.match(r"Boot([0-9A-F]{4})\*? Curumim\t.*?GPT,([0-9a-f-]{36})", linha)
+        if entrada and not os.path.exists(f"/dev/disk/by-partuuid/{entrada[2]}"):
+            saida("efibootmgr", "--quiet", "--delete-bootnum", "--bootnum", entrada[1])
+
+    particao = saida("findmnt", "-no", "SOURCE", alvo("/boot/efi")).strip()
+    disco = saida("lsblk", "-dno", "PKNAME", particao).strip()
+    with open(f"/sys/class/block/{os.path.basename(particao)}/partition") as f:
+        numero = f.read().strip()
+    saida(
+        "efibootmgr", "--quiet", "--create", "--disk", f"/dev/{disco}", "--part", numero,
+        "--label", "Curumim", "--loader", r"\EFI\debian\shimx64.efi",
+    )
 
 
 def grub_bios():

@@ -1,26 +1,28 @@
 #!/bin/sh
-# Captura de tela (Print e Shift+Print)
-#   curumim-captura tela   tela inteira: salva em Imagens e copia
-#   curumim-captura area   área escolhida com o mouse: só copia
+# Captura de tela (Print e Shift+Print): salva em Imagens e copia
+#   curumim-captura area   área escolhida com o mouse
+#   curumim-captura tela   tela inteira
 set -eu
 
 case "${1:-}" in
-	tela)
-		pasta="$(xdg-user-dir PICTURES)"
-		mkdir -p "$pasta"
-		arquivo="$pasta/Captura de tela $(date '+%Y-%m-%d %H-%M-%S').png"
-		grim "$arquivo"
-		wl-copy --type image/png <"$arquivo"
-		notify-send -i "$arquivo" "Captura salva em Imagens" "Também dá para colar com Ctrl+V."
-		;;
 	area)
-		# Esc cancela a seleção
-		regiao="$(slurp -b 0b162699 -c 67e8f9ff -w 2)" || exit 0
-		grim -g "$regiao" - | wl-copy --type image/png
-		notify-send -i edit-copy "Área copiada" "Cole com Ctrl+V onde quiser."
+		# Esc cancela a seleção. A trava, que dura só o slurp, evita duas seleções abertas.
+		regiao="$(flock -n "$XDG_RUNTIME_DIR/curumim-captura" \
+			slurp -b 0b162699 -c 67e8f9ff -w 2)" || exit 0
+		set -- -g "$regiao"
+		;;
+	tela)
+		set --
 		;;
 	*)
-		echo "Uso: curumim-captura tela|area" >&2
+		echo "Uso: curumim-captura area|tela" >&2
 		exit 2
 		;;
 esac
+
+pasta="$(xdg-user-dir PICTURES)"
+mkdir -p "$pasta"
+arquivo="$pasta/Captura de tela $(date '+%Y-%m-%d %H-%M-%S').png"
+grim "$@" "$arquivo"
+wl-copy --type image/png <"$arquivo"
+notify-send -i "$arquivo" "Captura salva em Imagens" "Também dá para colar com Ctrl+V."

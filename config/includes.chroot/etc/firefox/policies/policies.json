@@ -1,7 +1,15 @@
 {
   "policies": {
+    "Homepage": {
+      "URL": "https://github.com/leoberbert/curumim",
+      "StartPage": "homepage"
+    },
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
-    "DontCheckDefaultBrowser": true
+    "DontCheckDefaultBrowser": true,
+    "TranslateEnabled": false,
+    "Preferences": {
+      "datareporting.policy.firstRunURL": { "Value": "", "Status": "default" }
+    }
   }
 }

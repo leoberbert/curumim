@@ -14,32 +14,20 @@ window#waybar {
     border: none;
 }
 
-.modules-center label {
+#image {
     min-width: 52px;
     margin: 14px 1px 4px;
     border-radius: 16px;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 45px 45px;
+    background: transparent;
     transition: background-color 150ms ease;
 }
 
-.modules-center label:hover {
-    background-color: rgba(225, 238, 250, 0.22);
-    background-size: 50px 50px;
-}
+#image:hover { background-color: rgba(225, 238, 250, 0.22); }
 
-#custom-computador { background-image: -gtk-icontheme("computer"); }
-#custom-navegador { background-image: -gtk-icontheme("firefox-esr"); }
-#custom-terminal { background-image: -gtk-icontheme("utilities-terminal"); }
-#custom-magicos { background-image: -gtk-icontheme("curumim"); }
-#custom-arquivos { background-image: -gtk-icontheme("system-file-manager"); }
-#custom-editor { background-image: -gtk-icontheme("org.xfce.mousepad"); }
-#custom-imagens { background-image: -gtk-icontheme("org.xfce.ristretto"); }
-#custom-midia { background-image: -gtk-icontheme("mpv"); }
-#custom-particoes { background-image: -gtk-icontheme("gparted"); }
-#custom-monitor { background-image: -gtk-icontheme("utilities-system-monitor"); }
-#custom-som { background-image: -gtk-icontheme("multimedia-volume-control"); }
+/* O contorno escuro e a sombra destacam o ícone da barra */
+#image image {
+    -gtk-icon-shadow: 0 0 2px rgba(0, 10, 25, 0.9), 0 2px 3px rgba(0, 10, 25, 0.8), 0 4px 7px rgba(0, 10, 25, 0.6);
+}
 
 tooltip { background: #f2f8fd; border: 1px solid #a9cdea; border-radius: 8px; }
 tooltip label { color: #14324f; padding: 3px; }

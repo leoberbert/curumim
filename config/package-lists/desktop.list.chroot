@@ -19,6 +19,8 @@ foot
 swaybg
 mako-notifier
 brightnessctl
+# Permite ao usuário mudar o brilho; sem ele as teclas do notebook não funcionam
+brightness-udev
 
 # Captura de tela, área de transferência e bloqueio
 grim
@@ -46,6 +48,11 @@ network-manager
 # (network-manager-gnome é só um pacote de transição para este)
 network-manager-applet
 wpasupplicant
+
+# Bluetooth: serviço, janela para parear e som nos fones
+bluez
+blueman
+libspa-0.2-bluetooth
 
 # Áudio
 pipewire

@@ -40,10 +40,10 @@
       <action name="Execute" command="curumim-bloquear" />
     </keybind>
     <keybind key="Print">
-      <action name="Execute" command="curumim-captura tela" />
+      <action name="Execute" command="curumim-captura area" />
     </keybind>
     <keybind key="S-Print">
-      <action name="Execute" command="curumim-captura area" />
+      <action name="Execute" command="curumim-captura tela" />
     </keybind>
     <keybind key="C-A-Delete">
       <action name="Execute" command="curumim-sair" />
@@ -57,6 +57,27 @@
     </keybind>
     <keybind key="XF86_AudioMute">
       <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" />
+    </keybind>
+    <keybind key="XF86_AudioMicMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" />
+    </keybind>
+    <!-- -e4 deixa os passos parecidos aos olhos; -n impede apagar a tela -->
+    <keybind key="XF86_MonBrightnessUp">
+      <action name="Execute" command="brightnessctl -e4 -n75 set 5%+" />
+    </keybind>
+    <keybind key="XF86_MonBrightnessDown">
+      <action name="Execute" command="brightnessctl -e4 -n75 set 5%-" />
+    </keybind>
+
+    <!-- F35 não existe nos teclados: o curumim-ajustes a aperta, por um teclado virtual,
+         para a sua janela voltar ao centro quando o tamanho da tela muda -->
+    <keybind key="F35">
+      <action name="ForEach">
+        <query identifier="br.org.curumim.Ajustes" maximized="none" />
+        <then>
+          <action name="AutoPlace" policy="center" />
+        </then>
+      </action>
     </keybind>
   </keyboard>
 

@@ -85,7 +85,7 @@ def botoes_de_energia():
         halign=Gtk.Align.START,
         valign=Gtk.Align.END,
         # A largura do fuzzel, logo acima, e a altura do painel
-        width_request=518,
+        width_request=453,
         height_request=44,
         margin_start=8,
         margin_bottom=38,

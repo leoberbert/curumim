@@ -1,0 +1,23 @@
+#!/bin/sh
+# Mostra "carregando" no lugar da tela preta com textos enquanto o GRUB lê o sistema.
+# As entradas do 10_linux chamam load_video antes de tudo; aqui ela é redefinida.
+set -e
+. "$pkgdatadir/grub-mkconfig_lib"
+
+imagem=/usr/share/grub/themes/curumim/carregando.png
+is_path_readable_by_grub "$imagem" || exit 0
+
+cat <<FIM
+insmod gfxterm_background
+function load_video {
+	if [ x\$feature_all_video_module = xy ]; then insmod all_video; fi
+FIM
+prepare_grub_to_access_device "$(${grub_probe} --target=device "$imagem")" | grub_add_tab
+cat <<FIM
+	if background_image -m stretch "$(make_system_path_relative_to_its_root "$imagem")"; then
+		# Discreto, mas legível se houver um erro
+		set color_normal=dark-gray/black
+		clear
+	fi
+}
+FIM

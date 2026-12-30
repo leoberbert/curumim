@@ -1,0 +1,24 @@
+#!/bin/sh
+# Deixa o initramfs menor: a placa-mãe o lê inteiro antes de iniciar o sistema, o que
+# leva vários segundos em pendrives e HDs externos. Tudo o que sai daqui continua no
+# sistema e é carregado do disco logo depois.
+set -e
+
+case "${1:-}" in
+	prereqs) exit 0 ;;
+esac
+
+# Placas de rede só serviriam para iniciar pela rede (11 MB)
+for pasta in net infiniband; do
+	find "$MODULESDIR/kernel/drivers/$pasta" -name '*.ko*' -printf '%f\n' | sed 's/\.ko.*//'
+	rm -rf "${DESTDIR:?}$MODULESDIR/kernel/drivers/$pasta"
+done >"$DESTDIR/fora"
+rm -rf "$DESTDIR"/usr/lib/firmware/cxgb*
+# O nouveau traria 63 MB de firmware. Os outros drivers de vídeo ficam: sem eles, a
+# tela de abertura só aparece depois que o sistema já está quase carregado.
+echo nouveau >>"$DESTDIR/fora"
+
+# Os hooks põem módulos nesta fila, que só é copiada no fim
+grep -vxFf "$DESTDIR/fora" "$__MODULES_TO_ADD" | grep -v '^=drivers/net' >"$DESTDIR/fila" || true
+cat "$DESTDIR/fila" >"$__MODULES_TO_ADD"
+rm "$DESTDIR/fora" "$DESTDIR/fila"

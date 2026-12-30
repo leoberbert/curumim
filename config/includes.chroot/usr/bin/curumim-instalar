@@ -25,10 +25,20 @@ sudo udevadm control --reload
 # O fstab da sessão live confunde o particionador
 sudo rm -f /etc/fstab
 
+# O instalador tem tamanho fixo (1024x634); a escala o deixa com cerca de 64% da largura
+# de qualquer tela, sem textos pequenos demais nem borrados
+escala=$(wlr-randr --json | python3 -c '
+import json, sys
+tela = next(t for t in json.load(sys.stdin) if t["enabled"])
+modo = next(m for m in tela["modes"] if m["current"])
+largura, altura = modo["width"] / tela["scale"], modo["height"] / tela["scale"]
+print(round(max(0.8, min(largura / 1600, altura / 900, 1.5)), 2))')
+
 # O instalador roda como root pelo Xwayland, que só aceita o usuário da sessão
 xhost +SI:localuser:root >/dev/null
 sudo systemd-inhibit --what=sleep:idle:handle-lid-switch --who=Curumim --why="Instalando o sistema" \
-	env DISPLAY="$DISPLAY" LANG="$LANG" QT_QPA_PLATFORM=xcb calamares
+	env DISPLAY="$DISPLAY" LANG="$LANG" QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR="${escala:-1}" \
+	XCURSOR_THEME="$XCURSOR_THEME" XCURSOR_SIZE="$XCURSOR_SIZE" calamares
 xhost -SI:localuser:root >/dev/null
 
 sudo rm -f /run/udev/rules.d/90-curumim-instalar.rules

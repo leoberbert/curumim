@@ -40,6 +40,7 @@ window#waybar {
 #custom-arquivos { background-image: -gtk-icontheme("user-home"); }
 #custom-terminal { background-image: -gtk-icontheme("utilities-terminal"); }
 
+#bluetooth,
 #network,
 #pulseaudio,
 #battery,
@@ -54,6 +55,7 @@ window#waybar {
 #custom-navegador:hover,
 #custom-arquivos:hover,
 #custom-terminal:hover,
+#bluetooth:hover,
 #network:hover,
 #pulseaudio:hover,
 #battery:hover,

@@ -7,6 +7,8 @@
 
 import json
 import os
+import socket
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -15,8 +17,15 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "c
 TELA_SALVA = CONFIG / "tela.json"
 FUNDOS = Path("/usr/share/backgrounds")
 FUNDO_PADRAO = FUNDOS / "curumim-wallpaper.jpg"
-ESCALAS = [1.0, 1.25, 1.5, 1.75, 2.0]
+ESCALAS = [0.75, 0.8, 0.9, 1.0, 1.25, 1.5, 1.75, 2.0]
 SEGUNDOS_PARA_CONFIRMAR = 15
+# Um teclado só com a tecla F35, usado por centralizar()
+MAPA_DO_F35 = b"""xkb_keymap {
+  xkb_keycodes { minimum = 8; maximum = 255; <F35> = 248; };
+  xkb_types { include "complete" };
+  xkb_compat { include "complete" };
+  xkb_symbols { key <F35> { [ F35 ] }; };
+};\0"""
 # Um por horário do Brasil; os demais fusos vêm depois, com o nome original
 FUSOS_DO_BRASIL = {
     "America/Sao_Paulo": "Brasília",
@@ -51,7 +60,11 @@ def texto_modo(modo):
 
 def estado_atual(monitor):
     modo = next((m for m in monitor["modes"] if m["current"]), None)
-    return {"modo": texto_modo(modo) if modo else None, "escala": monitor["scale"]}
+    # A tela arredonda o valor pedido: 0,8 volta como 0,796875
+    escala = min(ESCALAS, key=lambda e: abs(e - monitor["scale"]))
+    if abs(escala - monitor["scale"]) > 0.01:
+        escala = monitor["scale"]
+    return {"modo": texto_modo(modo) if modo else None, "escala": escala}
 
 
 def aplicar_tela(nome, estado):
@@ -59,6 +72,63 @@ def aplicar_tela(nome, estado):
     if estado["modo"]:
         comando += ["--mode", estado["modo"]]
     return subprocess.run(comando).returncode == 0
+
+
+def centralizar():
+    """Aperta F35, a tecla com que o Labwc centraliza esta janela (rc.xml).
+
+    No Wayland um programa não escolhe a própria posição, e o Labwc só atende a teclas.
+    Usa o protocolo do teclado virtual direto, para não exigir mais um pacote na ISO.
+    """
+    TELA, REGISTRO, LISTA, ASSENTO, GERENTE, TECLADO, FIM = range(1, 8)
+
+    def pedido(objeto, operacao, *valores, final=b""):
+        corpo = struct.pack(f"={len(valores)}I", *valores) + final
+        return struct.pack("=II", objeto, (8 + len(corpo)) << 16 | operacao) + corpo
+
+    def ligar(interface, objeto):
+        nome = interface.encode() + b"\0"
+        nome += bytes(-len(nome) % 4)
+        return pedido(
+            REGISTRO, 0, globais[interface], len(interface) + 1,
+            final=nome + struct.pack("=II", 1, objeto),
+        )
+
+    globais = {}
+    caminho = os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"])
+    with socket.socket(socket.AF_UNIX) as conexao, conexao.makefile("rb") as eventos:
+
+        def esperar(aviso):
+            while True:
+                objeto, tamanho = struct.unpack("=II", eventos.read(8))
+                corpo = eventos.read((tamanho >> 16) - 8)
+                if objeto == aviso:
+                    return
+                if objeto == REGISTRO:
+                    numero, letras = struct.unpack_from("=II", corpo)
+                    globais[corpo[8 : 7 + letras].decode()] = numero
+
+        # Um compositor travado não pode segurar a volta automática da tela
+        conexao.settimeout(2)
+        conexao.connect(caminho)
+        conexao.sendall(pedido(TELA, 1, REGISTRO) + pedido(TELA, 0, LISTA))
+        esperar(LISTA)
+
+        mapa = os.memfd_create("mapa")
+        os.write(mapa, MAPA_DO_F35)
+        pedidos = (
+            ligar("wl_seat", ASSENTO)
+            + ligar("zwp_virtual_keyboard_manager_v1", GERENTE)
+            + pedido(GERENTE, 0, ASSENTO, TECLADO)
+            + pedido(TECLADO, 0, 1, len(MAPA_DO_F35))
+            # O evdev conta as teclas 8 abaixo do mapa
+            + pedido(TECLADO, 1, 0, 240, 1)
+            + pedido(TECLADO, 1, 0, 240, 0)
+            + pedido(TELA, 0, FIM)
+        )
+        socket.send_fds(conexao, [pedidos], [mapa])
+        os.close(mapa)
+        esperar(FIM)
 
 
 def ler_tela_salva():
@@ -232,7 +302,9 @@ def abrir_janela(pagina_inicial):
                 aplicar.set_sensitive(escolhido() != atual)
 
             def ao_aplicar(_botao):
+                nonlocal tamanho_anterior
                 anterior, novo = dict(atual), escolhido()
+                tamanho_anterior = self.get_root().get_default_size()
                 if not aplicar_tela(monitor["name"], novo):
                     aviso = Adw.AlertDialog(
                         heading="Esta opção não funcionou",
@@ -242,6 +314,8 @@ def abrir_janela(pagina_inicial):
                     aviso.present(self.get_root())
                     return
                 self.confirmar(monitor["name"], anterior, novo, terminou)
+                # Só depois de armar a volta automática, que não pode depender disto
+                self.arrumar_janela(novo, tamanho_anterior)
 
             def terminou(estado):
                 atual.update(estado)
@@ -249,6 +323,9 @@ def abrir_janela(pagina_inicial):
                     resolucao.set_selected(textos.index(estado["modo"]))
                 tamanho.set_selected(escalas.index(estado["escala"]))
                 ao_mudar()
+                self.arrumar_janela(estado, tamanho_anterior)
+
+            tamanho_anterior = None
 
             resolucao.connect("notify::selected", ao_mudar)
             tamanho.connect("notify::selected", ao_mudar)
@@ -256,6 +333,36 @@ def abrir_janela(pagina_inicial):
             for item in (resolucao, tamanho, aplicar):
                 grupo.add(item)
             return grupo
+
+        def arrumar_janela(self, estado, tamanho):
+            """Depois de mudar a tela, devolve a janela ao centro e ao tamanho que tinha."""
+            janela = self.get_root()
+            tela = janela.get_display()
+            tela.sync()  # o GTK precisa saber da mudança antes das contas abaixo
+            janela.set_default_size(*tamanho)
+
+            # Na volta para 100%, o GTK 4.18 ainda divide a tela pela escala antiga e
+            # encolheria a janela; o tamanho mínimo impede
+            minimo = (-1, -1)
+            if estado["escala"] == 1 and estado["modo"]:
+                largura, altura = map(int, estado["modo"].partition("@")[0].split("x"))
+                medida = tela.get_monitor_at_surface(janela.get_surface()).get_geometry()
+                if medida.width < largura:
+                    minimo = (min(tamanho[0], largura), min(tamanho[1], altura))
+            janela.set_size_request(*minimo)
+
+            # O segundo quadro só vem depois que o Labwc recebeu o primeiro, já no tamanho novo
+            quadros = 0
+
+            def ao_desenhar(*_):
+                nonlocal quadros
+                quadros += 1
+                if quadros < 2:
+                    return GLib.SOURCE_CONTINUE
+                centralizar()
+                return GLib.SOURCE_REMOVE
+
+            janela.add_tick_callback(ao_desenhar)
 
         def confirmar(self, nome, anterior, novo, terminou):
             """Volta sozinho se ninguém confirmar: a tela pode ter ficado preta."""
@@ -478,6 +585,7 @@ def abrir_janela(pagina_inicial):
             for titulo, descricao, icone, comando in (
                 ("Som", "Volume, microfone e caixas de som", "multimedia-volume-control", "pavucontrol"),
                 ("Rede", "Wi-Fi, cabo e VPN", "network-wired", "nm-connection-editor"),
+                ("Bluetooth", "Fones, teclados, mouses e celulares", "bluetooth", "blueman-manager"),
             ):
                 linha = Adw.ActionRow(title=titulo, subtitle=descricao, activatable=True)
                 linha.add_prefix(Gtk.Image(icon_name=icone, pixel_size=32))
