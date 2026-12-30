@@ -8,7 +8,7 @@
 
 Debian leve, bonito e fácil de usar, em português
 
-<a href="https://github.com/leoberbert/curumim/releases"><img src="docs/imagens/baixar.svg" alt="Baixar o Curumim" width="340"></a>
+<a href="https://github.com/leoberbert/curumim/releases/latest"><img src="docs/imagens/baixar.svg" alt="Baixar o Curumim" width="340"></a>
 
 [![Release](https://img.shields.io/github/v/tag/leoberbert/curumim?label=release&color=1266ad&labelColor=2E3440)](https://github.com/leoberbert/curumim/releases)
 [![Gerar release](https://github.com/leoberbert/curumim/actions/workflows/release.yml/badge.svg)](https://github.com/leoberbert/curumim/actions/workflows/release.yml)
@@ -31,7 +31,7 @@ do pendrive, sem instalar, e pode ser instalado no computador em **menos de dois
 
 ## Baixar e usar
 
-1. Baixe o arquivo `.iso` na [página de versões](https://github.com/leoberbert/curumim/releases).
+1. Baixe o arquivo `.iso` na [página da versão mais recente](https://github.com/leoberbert/curumim/releases/latest).
 2. Copie-o para um pendrive com [Ventoy](https://www.ventoy.net) ou grave-o com o
    [balenaEtcher](https://etcher.balena.io), que apaga o pendrive.
 3. Inicie o computador pelo pendrive e experimente. Nada muda no seu disco.
@@ -78,6 +78,10 @@ próxima (`1.0` → `1.1`, `1.0.1` → `1.0.2`, `1.1-beta1` → `1.1-beta2`); pa
 digite-a. O resto é automático: a versão é gravada nos arquivos, a ISO é gerada e testada em
 BIOS e UEFI, e só então saem o commit, a tag e a release com a ISO, o SHA-256 e a lista de
 pacotes. Versões com `-alfa`, `-beta` ou `-rc` saem como pré-lançamento.
+
+A lista "O que mudou" da release vem dos títulos dos commits desde a versão anterior; por
+isso, escreva-os pensando em quem usa o Curumim. Em versão estável, conta desde a última
+estável.
 
 Commits enviados para a `main` durante a geração ficam para a versão seguinte. Se algo falhar,
 a tag é desfeita e basta executar de novo.
@@ -185,8 +189,8 @@ disco inteiro ou ao lado do Windows.
 O passo próprio do Curumim, `usr/lib/calamares/modules/curumim/main.py`, remove o que é só do
 live, gera o initramfs e instala o GRUB. O `grub-pc` e o `grub-efi-amd64` não podem conviver
 no mesmo sistema; por isso o hook `0200-instalador` guarda os dois na ISO e o instalador usa
-o que servir. No menu da UEFI, a entrada aparece como `debian`: é a pasta que o GRUB assinado
-do Debian exige para o Secure Boot.
+o que servir. No menu da UEFI, a entrada aparece como **Curumim**; a pasta na partição EFI
+continua `debian`, porque o GRUB assinado do Debian a exige para o Secure Boot.
 
 O registro fica em `/var/log/curumim-instalacao.log` no sistema instalado.
 

@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # as tags e os commits formam a lista do que mudou
 
       - name: Definir a versão nos arquivos
         env:
@@ -70,6 +72,12 @@ jobs:
       - name: Publicar a release
         run: |
           iso="curumim-$VERSAO-amd64.iso"
+          anteriores="$(git tag --sort=-creatordate | grep -vx "v$VERSAO")"
+          anterior="$(head -n 1 <<<"$anteriores")"
+          if [[ "$VERSAO" != *-* ]]; then
+            estavel="$(grep -v -- - <<<"$anteriores" | head -n 1)"
+            anterior="${estavel:-$anterior}"
+          fi
           cat >notas.md <<FIM
           **[Baixar a ISO](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSAO/$iso)** ($(($(stat -c %s "dist/$iso") / 1000000)) MB)
 
@@ -77,11 +85,17 @@ jobs:
           Na sessão live, o usuário é \`curumim\` e a senha é \`live\`.
 
           SHA-256: \`$(cut -d' ' -f1 "dist/$iso.sha256")\`
+
+          ## O que mudou
+
+          $(git log --reverse --no-merges --format='- %s' "$anterior..v$VERSAO" | grep -v '^- Versão ')
+
+          [Todas as mudanças desde a ${anterior#v}](https://github.com/$GITHUB_REPOSITORY/compare/$anterior...v$VERSAO)
           FIM
           opcoes=()
           [[ "$VERSAO" == *-* ]] && opcoes+=(--prerelease)
           gh release create "v$VERSAO" --verify-tag --title "Curumim Linux $VERSAO" \
-            --notes-file notas.md --generate-notes "${opcoes[@]}" \
+            --notes-file notas.md "${opcoes[@]}" \
             "dist/$iso" "dist/$iso.sha256" "dist/curumim-$VERSAO-amd64.pacotes"
 
       # Sem isto, uma nova tentativa pararia em "já foi lançada"
