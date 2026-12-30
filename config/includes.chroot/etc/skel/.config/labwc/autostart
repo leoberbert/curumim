@@ -13,6 +13,8 @@ waybar -c "$painel/config-bar.jsonc" -s "$painel/style-bar.css" &
 waybar -c "$painel/config-dock.jsonc" -s "$painel/style-dock.css" &
 waybar -c "$painel/config-desktop-icons.jsonc" -s "$painel/style-desktop-icons.css" &
 waybar -c "$painel/config-monitor.jsonc" -s "$painel/style-monitor.css" &
+# Fundo do menu: escondido até o curumim-menu chamar
+curumim-clique-fora &
 # Boas-vindas do sistema instalado: some ao instalar a loja ou desmarcar a opção
 curumim-magicos --inicio &
 nm-applet --indicator &

@@ -7,3 +7,10 @@ mkdir -p /usr/lib/curumim/grub
 cd /usr/lib/curumim/grub
 apt-get download grub-pc grub-efi-amd64
 chmod 644 ./*.deb
+
+# Em computador com TPM, o fbx64.efi não inicia o sistema: grava uma entrada na memória
+# da UEFI e reinicia. Se a placa-mãe descarta a entrada ao desconectar o disco, um HD
+# externo nunca mais inicia. Sem ele, EFI/BOOT abre o GRUB direto. O desvio também vale
+# para as atualizações.
+dpkg-divert --quiet --local --rename --divert /usr/lib/shim/fbx64.efi.desativado \
+	--add /usr/lib/shim/fbx64.efi.signed

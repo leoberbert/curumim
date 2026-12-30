@@ -1,9 +1,21 @@
 #!/bin/sh
 # Abre o fuzzel, ou fecha se já estiver aberto. Um clique fora também fecha:
 # quem percebe é o curumim-clique-fora, porque o fuzzel não tem essa opção.
+# Sem argumentos é o menu de aplicativos, com os botões de desligar embaixo.
 
 pkill -x fuzzel && exit
 
-curumim-clique-fora >/dev/null &
+# O Linux corta nomes de processo em 15 letras
+fundo() {
+	pkill "$1" -x curumim-clique-
+}
+
+if [ $# -eq 0 ]; then
+	fundo -USR1 || curumim-clique-fora --energia >/dev/null 2>&1 &
+	# Espaço para os botões
+	set -- --y-margin=58
+else
+	fundo -USR2 || curumim-clique-fora --mostrar >/dev/null 2>&1 &
+fi
 fuzzel "$@"
-kill $! 2>/dev/null
+fundo -HUP

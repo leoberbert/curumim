@@ -5,6 +5,8 @@ from pathlib import Path
 DISPOSITIVOS_PCI = Path("/sys/bus/pci/devices")
 # Placas do driver do Debian 13 (550), copiadas do pacote nvidia-detect
 PLACAS_NVIDIA = Path(__file__).resolve().parent.parent / "dados" / "nvidia.ids"
+# Existe enquanto falta reiniciar para concluir uma instalação; guarda a orientação
+REINICIO = Path("/run/curumim-reiniciar")
 
 
 def e_live() -> bool:

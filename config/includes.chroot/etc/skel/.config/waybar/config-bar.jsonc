@@ -1,4 +1,4 @@
-// Barra tradicional: menu | janelas | bandeja, rede, som, relógio e sair
+// Barra tradicional: menu | janelas | bandeja, rede, som e relógio
 {
     "layer": "top",
     // Troca de cores ao vivo, feita por curumim-tema
@@ -8,7 +8,7 @@
     "spacing": 0,
 
     "modules-left": ["custom/menu", "custom/magicos", "custom/navegador", "custom/arquivos", "custom/terminal", "wlr/taskbar"],
-    "modules-right": ["tray", "network", "pulseaudio", "battery", "clock", "custom/sair"],
+    "modules-right": ["tray", "network", "pulseaudio", "battery", "clock"],
 
     "custom/menu": {
         "format": " ",
@@ -63,15 +63,13 @@
         "states": { "warning": 25, "critical": 10 }
     },
     "clock": {
+        // Mostra na hora as mudanças feitas em Ajustes
+        "interval": 1,
         "locale": "pt_BR.UTF-8",
         "format": "{:L%a, %d %b   %H:%M}",
         "tooltip-format": "{:L%A, %d de %B de %Y}",
         // Segundo clique fecha; o Linux corta nomes de processo em 15 letras
-        "on-click": "pkill -x curumim-calenda || curumim-calendario"
-    },
-    "custom/sair": {
-        "format": "\uf011",
-        "tooltip-format": "Desligar, reiniciar ou sair",
-        "on-click": "curumim-sair"
+        "on-click": "pkill -x curumim-calenda || curumim-calendario",
+        "on-click-right": "curumim-ajustes relogio"
     }
 }

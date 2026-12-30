@@ -1,7 +1,16 @@
 #!/usr/bin/python3
-"""Cobre a tela, transparente e atrás do menu, e fecha o fuzzel no primeiro clique."""
+"""Cobre a tela, transparente e atrás do menu, e fecha o fuzzel no primeiro clique.
 
+Fica escondido desde o login, para aparecer junto com o menu. O curumim-menu o comanda:
+
+  SIGUSR1 ou --energia   mostra, com os botões de desligar abaixo do menu
+  SIGUSR2 ou --mostrar   mostra
+  SIGHUP                 esconde
+"""
+
+import signal
 import subprocess
+import sys
 
 import gi
 
@@ -9,33 +18,121 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 
-from gi.repository import Gdk, Gtk, GtkLayerShell  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+# Texto do botão, opção do curumim-sair e ícone
+ENERGIA = (
+    ("Desligar", "Desligar", "system-shutdown"),
+    ("Reiniciar", "Reiniciar", "system-reboot"),
+    ("Suspender", "Suspender", "system-suspend"),
+    ("Sair", "Encerrar sessão", "system-log-out"),
+)
+
+# As mesmas cores do fuzzel (temas/*/fuzzel/cores.ini)
+ESTILO = b"""
+window { background: transparent; }
+.energia { background: rgba(232, 243, 252, 0.94); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 16px; padding: 4px; }
+.energia button { background: transparent; border: none; box-shadow: none; border-radius: 12px; padding: 4px 2px; color: #14324f; }
+.energia button:hover { background: #8fd0f7; }
+"""
+ESTILO_ESCURO = b"""
+.energia { background: rgba(18, 32, 47, 0.95); border-color: #3a536c; }
+.energia button { color: #e6eef7; }
+.energia button:hover { background: #1f5f7a; }
+"""
+
+
+janelas = []
+
+
+def esconder(*_):
+    while janelas:
+        janelas.pop().destroy()
+    return GLib.SOURCE_CONTINUE
 
 
 def fechar(*_):
+    # O curumim-menu, ao ver o fuzzel sair, manda esconder
     subprocess.run(["pkill", "-x", "fuzzel"])
-    Gtk.main_quit()
+
+
+def mostrar(com_energia):
+    esconder()
+    tela = Gdk.Display.get_default()
+    for numero in range(tela.get_n_monitors()):
+        janela = Gtk.Window()
+        GtkLayerShell.init_for_window(janela)
+        GtkLayerShell.set_namespace(janela, "curumim-clique-fora")
+        GtkLayerShell.set_monitor(janela, tela.get_monitor(numero))
+        # Acima das janelas e do painel, abaixo do fuzzel (overlay)
+        GtkLayerShell.set_layer(janela, GtkLayerShell.Layer.TOP)
+        GtkLayerShell.set_exclusive_zone(janela, -1)
+        for borda in ("TOP", "BOTTOM", "LEFT", "RIGHT"):
+            GtkLayerShell.set_anchor(janela, getattr(GtkLayerShell.Edge, borda), True)
+        janela.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
+        # Ao soltar: destruir a janela com o botão apertado faria o GTK perder o próximo clique
+        janela.connect("button-release-event", fechar)
+        if com_energia:
+            janela.add(botoes_de_energia())
+        janela.show_all()
+        janelas.append(janela)
+    return GLib.SOURCE_CONTINUE
+
+
+def botoes_de_energia():
+    caixa = Gtk.Box(
+        homogeneous=True,
+        halign=Gtk.Align.START,
+        valign=Gtk.Align.END,
+        # A largura do fuzzel, logo acima, e a altura do painel
+        width_request=518,
+        height_request=44,
+        margin_start=8,
+        margin_bottom=38,
+    )
+    caixa.get_style_context().add_class("energia")
+    for texto, opcao, icone in ENERGIA:
+        conteudo = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        conteudo.add(Gtk.Image(icon_name=icone, pixel_size=22))
+        conteudo.add(Gtk.Label(label=texto))
+        botao = Gtk.Button(child=conteudo)
+        botao.connect("clicked", ao_escolher, opcao)
+        caixa.add(botao)
+    return caixa
+
+
+def ao_escolher(_botao, opcao):
+    subprocess.Popen(["curumim-sair", opcao], start_new_session=True)
+    fechar()
+
+
+def aplicar_cores(interface, _chave=None):
+    escuro = interface.get_string("color-scheme") == "prefer-dark"
+    estilo.load_from_data(ESTILO + (ESTILO_ESCURO if escuro else b""))
 
 
 estilo = Gtk.CssProvider()
-estilo.load_from_data(b"window { background: transparent; }")
+interface = Gio.Settings.new("org.gnome.desktop.interface")
+interface.connect("changed::color-scheme", aplicar_cores)
+aplicar_cores(interface)
 Gtk.StyleContext.add_provider_for_screen(
     Gdk.Screen.get_default(), estilo, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
 )
 
-tela = Gdk.Display.get_default()
-for numero in range(tela.get_n_monitors()):
-    janela = Gtk.Window()
-    GtkLayerShell.init_for_window(janela)
-    GtkLayerShell.set_namespace(janela, "curumim-clique-fora")
-    GtkLayerShell.set_monitor(janela, tela.get_monitor(numero))
-    # Acima das janelas e do painel, abaixo do fuzzel (overlay)
-    GtkLayerShell.set_layer(janela, GtkLayerShell.Layer.TOP)
-    GtkLayerShell.set_exclusive_zone(janela, -1)
-    for borda in ("TOP", "BOTTOM", "LEFT", "RIGHT"):
-        GtkLayerShell.set_anchor(janela, getattr(GtkLayerShell.Edge, borda), True)
-    janela.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-    janela.connect("button-press-event", fechar)
-    janela.show_all()
+for sinal, funcao, argumentos in (
+    (signal.SIGUSR1, mostrar, (True,)),
+    (signal.SIGUSR2, mostrar, (False,)),
+    (signal.SIGHUP, esconder, ()),
+):
+    # Com prioridade maior que a dos eventos do GDK, abrir a janela trava o Wayland
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sinal, funcao, *argumentos)
 
+if len(sys.argv) > 1:
+    mostrar("--energia" in sys.argv)
+else:
+    # Desenha fora da tela, para a primeira abertura já ter ícones e estilo carregados
+    GtkLayerShell.init_for_window(Gtk.Window())
+    ensaio = Gtk.OffscreenWindow()
+    ensaio.add(botoes_de_energia())
+    ensaio.show_all()
 Gtk.main()

@@ -23,7 +23,7 @@ Debian leve, bonito e fácil de usar, em português
 
 ![Área de trabalho do Curumim](docs/imagens/area-de-trabalho.webp)
 
-**Versão 0.2-beta2:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
+**Versão 0.2-beta3:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
 texto, PDF, imagens, vídeo, compactador e particionador. A loja LinuxToys (com
 LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágicos*. Roda direto
 do pendrive, sem instalar, e pode ser instalado no computador em **menos de dois minutos**
@@ -56,7 +56,7 @@ sudo pacman -S podman          # ou docker
 ./scripts/build.sh
 ```
 
-A ISO sai em `dist/curumim-0.2-beta2-amd64.iso`, com o log e a lista de pacotes ao lado.
+A ISO sai em `dist/curumim-0.2-beta3-amd64.iso`, com o log e a lista de pacotes ao lado.
 O script tenta o Podman e, se não houver, usa o Docker. O Podman é chamado com
 `sudo`, porque o `debootstrap` não funciona em container rootless.
 
@@ -215,6 +215,8 @@ aparece uma tela azul por 10 segundos:
 1. aperte uma tecla e escolha **Enroll MOK**, **Continue** e **Yes**;
 2. digite a senha `curumim` e escolha **Reboot**.
 
+Em HD externo, escolha-o de novo no menu de boot do computador depois do **Reboot**.
+
 Perdeu a tela? Clique em **Instalar** de novo e reinicie. Se o driver não carregar, o
 `curumim-video-reserva.service` volta ao `nouveau`, para o computador não ficar sem tela
 gráfica.
@@ -233,7 +235,9 @@ pacotes = gimp
 
 O campo opcional `comando_final` roda um comando como administrador depois da
 instalação (veja `10-linuxtoys.ini`), e `aviso` mostra uma orientação no final (veja
-`30-firmware.ini`). Com `abrir`, o botão passa a abrir o programa depois de instalado. Para um `.deb` de fora do Debian, use `deb_pacote`, `deb_url` e
+`30-firmware.ini`). Com `reiniciar = sim`, a janela exige reiniciar no final (veja
+`15-nvidia.ini`). Com `abrir`, o botão passa a abrir o programa depois de instalado. Para um
+`.deb` de fora do Debian, use `deb_pacote`, `deb_url` e
 `deb_sha256` (veja `10-linuxtoys.ini`); ao atualizar a versão, troque também o SHA-256.
 
 No sistema instalado, a janela abre junto com a sessão enquanto a ação com `destaque = sim`
@@ -266,6 +270,10 @@ O aviso de modo de boot e o registro da instalação seguem ideias do
 O ícone "Instalar Loja LinuxToys" baixa o [LinuxToys](https://linux.toys), projeto
 independente de Victor Gregory (psygreg) com licença própria (GSPL). O programa não faz
 parte da ISO; só o seu ícone, para identificá-lo.
+
+Os ícones em `assets/instalador/icones` são do
+[Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0). Logotipos e
+marcas pertencem aos seus donos.
 
 ## Licença
 

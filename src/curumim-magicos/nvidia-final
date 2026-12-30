@@ -16,7 +16,7 @@ if mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled' &&
 	mokutil --generate-hash=curumim >"$senha"
 	mokutil --import "$CHAVE" --hash-file "$senha" || { rm "$senha"; exit $FALHA; }
 	rm "$senha"
-	echo "@@aviso:Falta autorizar o driver. Anote: ao reiniciar, aparece uma tela azul por 10 segundos. Aperte uma tecla e escolha Enroll MOK, Continue e Yes. Digite a senha curumim e escolha Reboot."
+	printf '%s\n' '@@aviso:Falta autorizar o driver. Anote antes de reiniciar:\n\n1. Na tela azul, aperte uma tecla em até 10 segundos\n2. Escolha Enroll MOK, Continue e Yes\n3. Digite a senha curumim e escolha Reboot'
 fi
 
 # Se o driver não compilar em um kernel futuro, o hook do DKMS deixaria o kernel sem

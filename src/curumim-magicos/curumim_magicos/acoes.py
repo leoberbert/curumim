@@ -11,6 +11,7 @@ Para criar um ícone novo basta acrescentar um arquivo .ini:
     componente                 (opcional) área do repositório Debian a ativar
     arquivo                    (opcional) só conta como instalado se existir
     aviso                      (opcional) orientação mostrada quando termina bem
+    reiniciar                  (opcional) "sim" exige reiniciar no fim; pede aviso
     abrir                      (opcional) atalho .desktop que o botão abre
                                depois de instalado
     destaque                   (opcional) "sim" põe a ação no topo; enquanto
@@ -42,6 +43,7 @@ class Acao:
     componente: str | None
     arquivo: str | None
     aviso: str | None
+    reiniciar: bool
     abrir: str | None
     destaque: bool
     deb_pacote: str | None
@@ -83,6 +85,7 @@ def carregar() -> dict[str, Acao]:
             componente=dados.get("componente"),
             arquivo=dados.get("arquivo"),
             aviso=dados.get("aviso"),
+            reiniciar=dados.get("reiniciar") == "sim",
             abrir=dados.get("abrir"),
             destaque=dados.get("destaque") == "sim",
             deb_pacote=dados.get("deb_pacote"),

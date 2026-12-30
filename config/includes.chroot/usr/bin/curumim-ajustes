@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""Ajustes do Curumim: modo claro ou escuro, papel de parede e tela.
+"""Ajustes do Curumim: modo claro ou escuro, papel de parede, tela, data e hora.
 
-  curumim-ajustes [aparencia|tela|mais]   abre a janela
-  curumim-ajustes restaurar-tela          reaplica a resolução salva (usado no login)
+  curumim-ajustes [aparencia|tela|relogio|mais]   abre a janela
+  curumim-ajustes restaurar-tela                  reaplica a resolução salva (usado no login)
 """
 
 import json
@@ -17,6 +17,14 @@ FUNDOS = Path("/usr/share/backgrounds")
 FUNDO_PADRAO = FUNDOS / "curumim-wallpaper.jpg"
 ESCALAS = [1.0, 1.25, 1.5, 1.75, 2.0]
 SEGUNDOS_PARA_CONFIRMAR = 15
+# Um por horário do Brasil; os demais fusos vêm depois, com o nome original
+FUSOS_DO_BRASIL = {
+    "America/Sao_Paulo": "Brasília",
+    "America/Noronha": "Fernando de Noronha",
+    "America/Manaus": "Manaus",
+    "America/Cuiaba": "Cuiabá e Campo Grande",
+    "America/Rio_Branco": "Rio Branco",
+}
 
 
 def ler_monitores():
@@ -289,6 +297,180 @@ def abrir_janela(pagina_inicial):
             mostrar()
             dialogo.present(self.get_root())
 
+    class DataHora(Adw.PreferencesPage):
+        """Fala com o systemd-timedated, que pede a senha quando precisa."""
+
+        SERVICO = ("org.freedesktop.timedate1", "/org/freedesktop/timedate1")
+
+        def __init__(self):
+            super().__init__(title="Data e hora", icon_name="preferences-system-time-symbolic")
+            self.barramento = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+            # Verdadeiro enquanto o programa, e não o usuário, muda os campos
+            self.preenchendo = False
+            self.editado = False
+
+            grupo = Adw.PreferencesGroup()
+            self.automatico = Adw.SwitchRow(
+                title="Acertar pela internet",
+                subtitle="Desligue para escolher a data e a hora",
+            )
+            self.automatico.connect("notify::active", self.ao_mudar_automatico)
+            grupo.add(self.automatico)
+            self.add(grupo)
+
+            self.manual = Adw.PreferencesGroup()
+            self.calendario = Gtk.Calendar()
+            self.calendario.connect("day-selected", self.ao_editar)
+            self.data = Gtk.MenuButton(
+                valign=Gtk.Align.CENTER, popover=Gtk.Popover(child=self.calendario)
+            )
+            linha = Adw.ActionRow(title="Data")
+            linha.add_suffix(self.data)
+            linha.set_activatable_widget(self.data)
+            self.manual.add(linha)
+
+            self.hora, self.minuto = (self.campo(limite) for limite in (23, 59))
+            linha = Adw.ActionRow(title="Hora")
+            for item in (self.hora, Gtk.Label(label=":"), self.minuto):
+                linha.add_suffix(item)
+            self.manual.add(linha)
+
+            self.aplicar = Gtk.Button(
+                label="Aplicar",
+                halign=Gtk.Align.CENTER,
+                margin_top=18,
+                css_classes=["pill", "suggested-action"],
+            )
+            self.aplicar.connect("clicked", self.ao_aplicar)
+            self.manual.add(self.aplicar)
+            self.add(self.manual)
+
+            self.fuso = self.ler("Timezone")
+            todos = self.chamar_ja("ListTimezones")
+            outros = [f for f in todos if f not in FUSOS_DO_BRASIL]
+            self.fusos = [*FUSOS_DO_BRASIL, *outros]
+            if self.fuso not in self.fusos:
+                self.fusos.append(self.fuso)
+            nomes = [FUSOS_DO_BRASIL.get(f, f.replace("_", " ")) for f in self.fusos]
+            self.regiao = Adw.ComboRow(
+                title="Fuso horário",
+                model=Gtk.StringList.new(nomes),
+                expression=Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"),
+                enable_search=True,
+                search_match_mode=Gtk.StringFilterMatchMode.SUBSTRING,
+            )
+            self.regiao.connect("notify::selected", self.ao_mudar_fuso)
+            grupo = Adw.PreferencesGroup()
+            grupo.add(self.regiao)
+            self.add(grupo)
+
+            self.atualizar()
+            GLib.timeout_add_seconds(1, self.acompanhar_relogio)
+
+        def campo(self, limite):
+            campo = Gtk.SpinButton.new_with_range(0, limite, 1)
+            campo.set_wrap(True)
+            campo.set_numeric(True)
+            campo.set_valign(Gtk.Align.CENTER)
+            campo.set_width_chars(2)
+
+            def dois_digitos(campo):
+                campo.set_text(f"{campo.get_value_as_int():02}")
+                return True
+
+            campo.connect("output", dois_digitos)
+            campo.connect("value-changed", self.ao_editar)
+            return campo
+
+        def chamar_ja(self, metodo, interface=SERVICO[0], argumentos=None):
+            resposta = self.barramento.call_sync(
+                *self.SERVICO, interface, metodo, argumentos, None, Gio.DBusCallFlags.NONE, -1
+            )
+            return resposta.unpack()[0]
+
+        def ler(self, propriedade):
+            argumentos = GLib.Variant("(ss)", (self.SERVICO[0], propriedade))
+            return self.chamar_ja("Get", "org.freedesktop.DBus.Properties", argumentos)
+
+        def mudar(self, metodo, argumentos):
+            """Sem travar a janela: a pergunta da senha pode demorar."""
+
+            def terminou(barramento, resultado):
+                try:
+                    barramento.call_finish(resultado)
+                    self.editado = False
+                except GLib.Error as erro:
+                    # Senha cancelada não precisa de aviso
+                    if Gio.DBusError.get_remote_error(erro) not in (
+                        "org.freedesktop.DBus.Error.AccessDenied",
+                        "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired",
+                    ):
+                        aviso = Adw.AlertDialog(
+                            heading="Não foi possível mudar",
+                            body="Aguarde alguns segundos e tente de novo.",
+                        )
+                        aviso.add_response("ok", "Entendi")
+                        aviso.present(self.get_root())
+                self.set_sensitive(True)
+                self.atualizar()
+
+            self.set_sensitive(False)
+            self.barramento.call(
+                *self.SERVICO, self.SERVICO[0], metodo, argumentos, None,
+                Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION, GLib.MAXINT, None, terminou,
+            )
+
+        def atualizar(self):
+            """Mostra o que está valendo no sistema."""
+            self.preenchendo = True
+            automatico = self.ler("NTP")
+            self.fuso = self.ler("Timezone")
+            self.automatico.set_active(automatico)
+            self.manual.set_sensitive(not automatico)
+            self.regiao.set_selected(self.fusos.index(self.fuso))
+            self.preenchendo = False
+            self.mostrar_agora()
+
+        def mostrar_agora(self):
+            if not self.editado:
+                agora = GLib.DateTime.new_now(GLib.TimeZone.new_identifier(self.fuso))
+                self.preenchendo = True
+                self.calendario.select_day(agora)
+                self.hora.set_value(agora.get_hour())
+                self.minuto.set_value(agora.get_minute())
+                self.preenchendo = False
+            self.data.set_label(self.calendario.get_date().format("%d de %B de %Y"))
+            self.aplicar.set_sensitive(self.editado)
+
+        def acompanhar_relogio(self):
+            self.mostrar_agora()
+            return GLib.SOURCE_CONTINUE
+
+        def ao_editar(self, *_):
+            if not self.preenchendo:
+                self.editado = True
+                self.mostrar_agora()
+
+        def ao_mudar_automatico(self, *_):
+            if not self.preenchendo:
+                self.editado = False
+                self.mudar("SetNTP", GLib.Variant("(bb)", (self.automatico.get_active(), True)))
+
+        def ao_mudar_fuso(self, *_):
+            if not self.preenchendo:
+                fuso = self.fusos[self.regiao.get_selected()]
+                self.mudar("SetTimezone", GLib.Variant("(sb)", (fuso, True)))
+
+        def ao_aplicar(self, _botao):
+            dia = self.calendario.get_date()
+            momento = GLib.DateTime.new(
+                GLib.TimeZone.new_identifier(self.fuso),
+                dia.get_year(), dia.get_month(), dia.get_day_of_month(),
+                self.hora.get_value_as_int(), self.minuto.get_value_as_int(), 0,
+            )
+            argumentos = GLib.Variant("(xbb)", (momento.to_unix() * 1_000_000, False, True))
+            self.mudar("SetTime", argumentos)
+
     class Mais(Adw.PreferencesPage):
         def __init__(self):
             super().__init__(title="Som e rede", icon_name="audio-volume-high-symbolic")
@@ -323,7 +505,12 @@ def abrir_janela(pagina_inicial):
 
         def montar(self):
             self.pilha = Adw.ViewStack()
-            for nome, pagina in (("aparencia", Aparencia()), ("tela", Tela()), ("mais", Mais())):
+            for nome, pagina in (
+                ("aparencia", Aparencia()),
+                ("tela", Tela()),
+                ("relogio", DataHora()),
+                ("mais", Mais()),
+            ):
                 self.pilha.add_titled_with_icon(
                     pagina, nome, pagina.get_title(), pagina.get_icon_name()
                 )
@@ -351,9 +538,9 @@ def main():
     if opcao == "restaurar-tela":
         restaurar_tela()
         return 0
-    if opcao in (None, "aparencia", "tela", "mais"):
+    if opcao in (None, "aparencia", "tela", "relogio", "mais"):
         return abrir_janela(opcao)
-    print("Uso: curumim-ajustes [aparencia|tela|mais|restaurar-tela]", file=sys.stderr)
+    print("Uso: curumim-ajustes [aparencia|tela|relogio|mais|restaurar-tela]", file=sys.stderr)
     return 2
 
 

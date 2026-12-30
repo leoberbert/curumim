@@ -1,7 +1,9 @@
 #!/bin/sh
 # Menu de desligar, no mesmo visual do menu de aplicativos.
+# Com uma das opções como argumento, faz direto, sem perguntar.
 
-escolha=$(printf '%s\0icon\037%s\n' \
+escolha=$1
+[ "$escolha" ] || escolha=$(printf '%s\0icon\037%s\n' \
 	"Desligar" system-shutdown \
 	"Reiniciar" system-reboot \
 	"Bloquear a tela" system-lock-screen \

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Ajustes
-Comment=Modo escuro, papel de parede, resolução da tela, som e rede
+Comment=Modo escuro, papel de parede, resolução da tela, data e hora, som e rede
 Exec=curumim-ajustes
 Icon=preferences-system
 Categories=Settings;
-Keywords=escuro;claro;tema;aparência;configurações;papel;parede;fundo;resolução;tela;monitor;som;rede;
+Keywords=escuro;claro;tema;aparência;configurações;papel;parede;fundo;resolução;tela;monitor;relógio;data;hora;fuso;som;rede;
 StartupWMClass=br.org.curumim.Ajustes

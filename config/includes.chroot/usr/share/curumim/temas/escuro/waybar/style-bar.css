@@ -43,8 +43,7 @@ window#waybar {
 #network,
 #pulseaudio,
 #battery,
-#clock,
-#custom-sair {
+#clock {
     margin: 2px 1px;
     padding: 0 9px;
     border-radius: 6px;
@@ -58,8 +57,7 @@ window#waybar {
 #network:hover,
 #pulseaudio:hover,
 #battery:hover,
-#clock:hover,
-#custom-sair:hover {
+#clock:hover {
     background-color: #2d4a64;
 }
 
@@ -90,10 +88,9 @@ window#waybar {
 
 #network { padding: 0 6px 0 4px; }
 #network.disconnected { color: #fbbf24; }
-#clock { font-weight: 600; }
+#clock { font-weight: 600; margin-right: 3px; }
 #battery.warning { color: #fbbf24; }
 #battery.critical { color: #ffffff; background: #d13b3b; }
-#custom-sair { margin-right: 3px; }
 
 tooltip {
     background: #16263a;

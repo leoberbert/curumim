@@ -4,6 +4,7 @@ from gi.repository import Adw, Gio, GioUnix, GLib, Gtk
 
 from . import inicio
 from .acoes import DIRETORIO, Acao, carregar
+from .sistema import REINICIO
 
 EXECUTAR = str(DIRETORIO.parent / "executar")
 
@@ -28,6 +29,8 @@ class Janela(Adw.ApplicationWindow):
         self.navegacao.add(PaginaInicial(self, boas_vindas))
         self.set_content(self.navegacao)
         self.trabalhando = False
+        # Ligado ao terminar uma instalação que só vale depois de reiniciar
+        self.falta_reiniciar = False
         self.connect("close-request", self._ao_fechar)
 
     def executar(self, acao: Acao) -> None:
@@ -35,7 +38,29 @@ class Janela(Adw.ApplicationWindow):
         self.navegacao.push(pagina)
         pagina.iniciar()
 
+    def pedir_reinicio(self, ao_adiar=None) -> None:
+        dialogo = Adw.AlertDialog(
+            heading="Falta reiniciar o computador",
+            body=texto_do_aviso(REINICIO.read_text()) + "\n\nSalve seus arquivos abertos antes.",
+        )
+        dialogo.add_response("depois", "Reiniciar depois")
+        dialogo.add_response("agora", "Reiniciar agora")
+        dialogo.set_response_appearance("agora", Adw.ResponseAppearance.SUGGESTED)
+        dialogo.set_close_response("depois")
+
+        def respondeu(_dialogo, resposta):
+            if resposta == "agora":
+                reiniciar()
+            elif ao_adiar:
+                ao_adiar()
+
+        dialogo.connect("response", respondeu)
+        dialogo.present(self)
+
     def _ao_fechar(self, _janela) -> bool:
+        if self.falta_reiniciar:
+            self.pedir_reinicio(ao_adiar=self.destroy)
+            return True
         if not self.trabalhando:
             return False
         aviso = Adw.AlertDialog(
@@ -45,6 +70,14 @@ class Janela(Adw.ApplicationWindow):
         aviso.add_response("ok", "Entendi")
         aviso.present(self)
         return True
+
+
+def reiniciar() -> None:
+    Gio.Subprocess.new(["systemctl", "reboot", "--no-wall"], Gio.SubprocessFlags.NONE)
+
+
+def texto_do_aviso(aviso: str) -> str:
+    return aviso.replace("\\n", "\n")
 
 
 def moldura(conteudo: Gtk.Widget) -> Adw.ToolbarView:
@@ -118,7 +151,9 @@ class PaginaInicial(Adw.NavigationPage):
         return linha
 
     def _ao_clicar(self, acao: Acao, botao: Gtk.Button) -> None:
-        if acao.abrir and acao.instalada():
+        if acao.reiniciar and acao.instalada():
+            self.janela.pedir_reinicio()
+        elif acao.abrir and acao.instalada():
             contexto = botao.get_display().get_app_launch_context()
             GioUnix.DesktopAppInfo.new(acao.abrir).launch(None, contexto)
         else:
@@ -127,11 +162,14 @@ class PaginaInicial(Adw.NavigationPage):
     def _atualizar(self) -> None:
         for acao, botao in self.botoes:
             instalada = acao.instalada()
+            falta_reiniciar = acao.reiniciar and REINICIO.exists()
             if not instalada:
                 botao.set_label("Instalar")
+            elif falta_reiniciar:
+                botao.set_label("Reiniciar")
             else:
                 botao.set_label("Abrir" if acao.abrir else "Pronto")
-            botao.set_sensitive(not instalada or acao.abrir is not None)
+            botao.set_sensitive(not instalada or falta_reiniciar or acao.abrir is not None)
             botao.set_css_classes(["pill", "suggested-action"] if acao.destaque else ["pill"])
         # Sem efeito no live e depois da loja instalada: não oferece a escolha
         self.mostrar.set_visible(inicio.disponivel())
@@ -158,7 +196,7 @@ class PaginaProgresso(Adw.NavigationPage):
             css_classes=["pill", "suggested-action"],
             visible=False,
         )
-        self.botao.connect("clicked", lambda _botao: janela.navegacao.pop())
+        self.botao.connect("clicked", self._ao_clicar)
 
         self.texto = Gtk.TextView(
             editable=False,
@@ -195,6 +233,12 @@ class PaginaProgresso(Adw.NavigationPage):
             caixa.append(item)
         self.set_child(moldura(Adw.Clamp(maximum_size=560, child=caixa)))
 
+    def _ao_clicar(self, _botao: Gtk.Button) -> None:
+        if self.janela.falta_reiniciar:
+            reiniciar()
+        else:
+            self.janela.navegacao.pop()
+
     def iniciar(self) -> None:
         self.janela.trabalhando = True
         self.processo = Gio.Subprocess.new(
@@ -229,7 +273,7 @@ class PaginaProgresso(Adw.NavigationPage):
             self.titulo.set_label(linha.removeprefix("@@etapa:") + "…")
             self.detalhe.set_label("")
         elif linha.startswith("@@aviso:"):
-            self.aviso = linha.removeprefix("@@aviso:")
+            self.aviso = texto_do_aviso(linha.removeprefix("@@aviso:"))
         elif linha.startswith("@@progresso:"):
             fracao, _, texto = linha.removeprefix("@@progresso:").partition(":")
             self.barra.set_fraction(float(fracao))
@@ -242,10 +286,12 @@ class PaginaProgresso(Adw.NavigationPage):
     def _ao_terminar(self, processo: Gio.Subprocess, resultado: Gio.AsyncResult) -> None:
         processo.wait_finish(resultado)
         self.janela.trabalhando = False
-        self.set_can_pop(True)
-        self.botao.set_visible(True)
-
         codigo = processo.get_exit_status() if processo.get_if_exited() else -1
+        self.janela.falta_reiniciar = codigo == 0 and self.acao.reiniciar
+        self.set_can_pop(not self.janela.falta_reiniciar)
+        if self.janela.falta_reiniciar:
+            self.botao.set_label("Reiniciar agora")
+        self.botao.set_visible(True)
         if codigo == 0:
             self.imagem.set_from_icon_name("emblem-default")
             self.titulo.set_label("Prontinho!")

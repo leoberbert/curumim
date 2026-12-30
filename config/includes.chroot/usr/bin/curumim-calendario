@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Calendário que abre sobre o relógio do painel. Fecha com Esc ou ao clicar fora."""
 
+import subprocess
 import time
 
 import gi
@@ -75,10 +76,17 @@ def main():
     calendario = Gtk.Calendar()
     botao = Gtk.Button(label="Hoje")
     botao.connect("clicked", lambda _botao: hoje(calendario))
+    ajustar = Gtk.Button(label="Alterar data e hora")
+
+    def ao_ajustar(_botao):
+        subprocess.Popen(["curumim-ajustes", "relogio"], start_new_session=True)
+        Gtk.main_quit()
+
+    ajustar.connect("clicked", ao_ajustar)
 
     painel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
     painel.get_style_context().add_class("painel")
-    for item in (hora, data, calendario, botao):
+    for item in (hora, data, calendario, botao, ajustar):
         painel.pack_start(item, False, False, 0)
 
     # A caixa de eventos segura os cliques feitos no próprio calendário

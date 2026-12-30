@@ -22,6 +22,9 @@
     <item label="Resolução da tela" icon="preferences-desktop-display">
       <action name="Execute" command="curumim-ajustes tela" />
     </item>
+    <item label="Data e hora" icon="preferences-system-time">
+      <action name="Execute" command="curumim-ajustes relogio" />
+    </item>
     <item label="Som" icon="multimedia-volume-control">
       <action name="Execute" command="pavucontrol" />
     </item>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 816 460" width="816" height="460" font-family="Inter">
+  <defs>
+    <linearGradient id="sombra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#041226" stop-opacity=".88"/><stop offset="1" stop-color="#041226" stop-opacity=".15"/></linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020b18" stop-opacity="0"/><stop offset="1" stop-color="#020b18" stop-opacity=".9"/></linearGradient>
+    <filter id="caida" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <image xlink:href="fotos/fundo.jpg" width="816" height="460"/>
+  <rect width="816" height="460" fill="url(#sombra)"/>
+  <rect x="48" y="144" width="44" height="5" rx="2.5" fill="#22d3ee"/>
+  <g fill="#ffffff" font-size="34" font-weight="700">
+    <text x="48" y="198">Pronto para usar</text>
+  </g>
+  <g fill="#cfe3f5" font-size="17">
+    <text x="48" y="242">Navegador, vídeos, fotos,</text>
+    <text x="48" y="267">documentos e textos já</text>
+    <text x="48" y="292">vêm instalados.</text>
+  </g>
+  <rect x="402" y="106" width="376" height="256" rx="26" fill="#ffffff" fill-opacity=".12" stroke="#ffffff" stroke-opacity=".25"/>
+  <image xlink:href="icones/firefox.svg" x="430" y="134" width="80" height="80"/>
+  <image xlink:href="icones/mpv.svg" x="550" y="134" width="80" height="80"/>
+  <image xlink:href="icones/ristretto.svg" x="670" y="134" width="80" height="80"/>
+  <image xlink:href="icones/evince.svg" x="430" y="254" width="80" height="80"/>
+  <image xlink:href="icones/mousepad.svg" x="550" y="254" width="80" height="80"/>
+  <image xlink:href="icones/system-file-manager.svg" x="670" y="254" width="80" height="80"/>
+</svg>
