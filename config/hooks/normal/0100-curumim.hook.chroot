@@ -42,15 +42,13 @@ sed -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Curumim Linux $VERSAO\"/" \
 # O live-build troca este link por uma cópia do original
 ln -sf ../usr/lib/os-release /etc/os-release
 
-# Tira "Loading Linux..." de cima da tela de carregando (06_curumim). O 10_linux tem um
-# modo silencioso, mas sem opção para ligá-lo; o desvio mantém o ajuste nas atualizações.
-dpkg-divert --quiet --local --rename --divert /usr/share/grub/10_linux.debian --add /etc/grub.d/10_linux
-cat >/etc/grub.d/10_linux <<'FIM'
-#!/bin/sh
-# O original do Debian, sem mensagens na entrada principal do menu
-exec sh -c "$(sed 's/^quiet_boot="0"/quiet_boot="1"/' /usr/share/grub/10_linux.debian)" "$0"
-FIM
-chmod 755 /etc/grub.d/10_linux
+# Menu de inicialização em português; o desvio mantém o ajuste nas atualizações do GRUB
+mkdir -p /usr/share/curumim/grub/debian
+for gerador in 10_linux 30_os-prober 30_uefi-firmware; do
+	dpkg-divert --quiet --local --rename \
+		--divert "/usr/share/curumim/grub/debian/$gerador" --add "/etc/grub.d/$gerador"
+	install -m 755 /usr/share/curumim/grub/traduzido "/etc/grub.d/$gerador"
+done
 
 # Sobras do debootstrap, que roda antes da regra curumim-enxuto do dpkg
 find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name pt ! -name pt_BR -exec rm -rf {} +

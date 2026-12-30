@@ -1,0 +1,5 @@
+#!/bin/sh
+# Instalado em /etc/grub.d no lugar de alguns geradores do menu: roda o original do
+# Debian com os textos em português, que faltam na tradução do GRUB.
+pasta=/usr/share/curumim/grub
+exec sh -c "$(sed -f "$pasta/portugues.sed" "$pasta/debian/${0##*/}")" "$0"
