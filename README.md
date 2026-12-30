@@ -23,7 +23,7 @@ Debian leve, bonito e fácil de usar, em português
 
 ![Área de trabalho do Curumim](docs/imagens/area-de-trabalho.webp)
 
-**Versão 0.2-beta6:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
+**Versão 1.0:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
 texto, PDF, imagens, vídeo, compactador e particionador. A loja LinuxToys (com
 LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágicos*. Roda direto
 do pendrive, sem instalar, e pode ser instalado no computador em **menos de dois minutos**
@@ -56,7 +56,7 @@ sudo pacman -S podman          # ou docker
 ./scripts/build.sh
 ```
 
-A ISO sai em `dist/curumim-0.2-beta6-amd64.iso`, com o log e a lista de pacotes ao lado.
+A ISO sai em `dist/curumim-1.0-amd64.iso`, com o log e a lista de pacotes ao lado.
 O script tenta o Podman e, se não houver, usa o Docker. O Podman é chamado com
 `sudo`, porque o `debootstrap` não funciona em container rootless.
 
