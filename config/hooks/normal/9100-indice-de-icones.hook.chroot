@@ -1,0 +1,9 @@
+#!/bin/sh
+# Índice dos temas de ícones. Sem ele, cada painel percorre milhares de arquivos e a área
+# de trabalho demora segundos a mais. Precisa vir depois do hook 9000 do live-build, que
+# apaga os índices para poupar espaço.
+set -e
+
+for tema in /usr/share/icons/*/index.theme; do
+	gtk-update-icon-cache --force --index-only --quiet "${tema%/*}"
+done

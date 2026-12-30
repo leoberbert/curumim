@@ -18,6 +18,10 @@ XKBOPTIONS=""
 BACKSPACE="guess"
 FIM
 
+# Pena animada enquanto o sistema inicia. Ao desligar ela não é usada: mostraria as
+# mensagens do systemd (plymouth-*.service apontam para /dev/null).
+plymouth-set-default-theme curumim
+
 # Padrões de aparência (90_curumim.gschema.override)
 glib-compile-schemas /usr/share/glib-2.0/schemas
 

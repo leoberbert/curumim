@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Curumim
+Description=Pena do Curumim com pontos animados
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/curumim
+ScriptFile=/usr/share/plymouth/themes/curumim/curumim.script

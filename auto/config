@@ -3,7 +3,7 @@
 set -e
 
 # Sem locales= o live-config volta para en_US; por isso a localização vai no boot.
-BOOT="boot=live components quiet loglevel=3"
+BOOT="boot=live components quiet splash loglevel=3"
 BOOT="$BOOT username=curumim user-fullname=Curumim hostname=curumim"
 BOOT="$BOOT locales=pt_BR.UTF-8 timezone=America/Sao_Paulo"
 BOOT="$BOOT keyboard-layouts=br keyboard-model=abnt2"

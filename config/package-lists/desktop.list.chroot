@@ -1,3 +1,6 @@
+# Tela de abertura, com o tema em /usr/share/plymouth/themes/curumim
+plymouth
+
 # Login e compositor
 greetd
 nwg-hello

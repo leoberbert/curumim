@@ -1,0 +1,25 @@
+# As cores do menu de inicialização
+Window.SetBackgroundTopColor(0.039, 0.078, 0.141);
+Window.SetBackgroundBottomColor(0.086, 0.251, 0.353);
+
+centro_x = Window.GetX() + Window.GetWidth() / 2;
+centro_y = Window.GetY() + Window.GetHeight() / 2;
+
+marca.imagem = Image("marca.png");
+marca.sprite = Sprite(marca.imagem);
+marca.sprite.SetPosition(centro_x - marca.imagem.GetWidth() / 2, centro_y - marca.imagem.GetHeight() * 0.65, 1);
+
+PONTOS = 5;
+imagem_ponto = Image("ponto.png");
+for (i = 0; i < PONTOS; i++) {
+    pontos[i] = Sprite(imagem_ponto);
+    pontos[i].SetPosition(centro_x + (i - (PONTOS - 1) / 2) * 30 - imagem_ponto.GetWidth() / 2, centro_y + 150, 1);
+}
+
+quadro = 0;
+fun animar() {
+    quadro++;
+    for (i = 0; i < PONTOS; i++)
+        pontos[i].SetOpacity(0.6 + 0.4 * Math.Sin(quadro * 0.12 - i * 0.9));
+}
+Plymouth.SetRefreshFunction(animar);

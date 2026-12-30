@@ -53,6 +53,9 @@ tela_de_bloqueio "Digite sua senha e tecle Enter" bloqueio.png
 tela_de_bloqueio "" entrada.png
 tela_de_bloqueio "Sessão live  ·  a senha é: live" bloqueio-live.png
 cp /src/assets/curumim.svg "$ICONES/curumim.svg"
+for imagem in marca ponto; do
+	rsvg-convert "/src/assets/splash/$imagem.svg" -o "$INCLUDES/usr/share/plymouth/themes/curumim/$imagem.png"
+done
 MARCA="$INCLUDES/etc/calamares/branding/curumim"
 rsvg-convert -w 160 -h 160 /src/assets/curumim.svg -o "$MARCA/logo.png"
 for imagem in /src/assets/instalador/*.svg; do
