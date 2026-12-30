@@ -261,8 +261,7 @@ No sistema instalado, a janela abre junto com a sessão enquanto a ação com `d
 
 O Curumim é uma homenagem ao [Kurumin](https://pt.wikipedia.org/wiki/Kurumin), criado por
 Carlos E. Morimoto. O pinguim guerreiro do papel de parede é inspirado no mascote daquele
-projeto. **Pendente antes de publicar a ISO:** confirmar os direitos dessa arte, que não
-está coberta pela licença deste repositório.
+projeto. A arte é do autor do Curumim e não está coberta pela licença deste repositório.
 
 O aviso de modo de boot e o registro da instalação seguem ideias do
 [biglinux-livecd](https://github.com/biglinux/biglinux-livecd).
