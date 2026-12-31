@@ -8,6 +8,7 @@
     "OverridePostUpdatePage": "",
     "DontCheckDefaultBrowser": true,
     "TranslateEnabled": false,
+    "DisableTelemetry": true,
     "Preferences": {
       "datareporting.policy.firstRunURL": { "Value": "", "Status": "default" }
     }
