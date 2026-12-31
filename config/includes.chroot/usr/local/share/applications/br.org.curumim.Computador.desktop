@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Meu Computador
+Comment=Discos, pendrives e pastas do computador
+Exec=thunar computer:///
+Icon=computer
+Categories=System;FileManager;
+Keywords=disco;pendrive;hd;arquivos;computador;

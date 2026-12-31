@@ -1,0 +1,38 @@
+#!/bin/sh
+# Abre o btop mostrando um só recurso.
+#   curumim-recursos cpu|memoria|disco|rede
+# Usado pelos blocos do painel lateral. A configuração é temporária: a do btop aberto
+# pelo menu ou pela dock não muda.
+
+ordem="cpu lazy" discos=False swap=True
+case "$1" in
+	cpu) titulo="Processador" caixas="cpu proc" ;;
+	memoria) titulo="Memória" caixas="mem proc" ordem="memory" ;;
+	# O btop desenha os discos no quadro da memória
+	disco) titulo="Leitura e gravação dos discos" caixas="mem" discos=True swap=False ;;
+	rede) titulo="Tráfego de rede" caixas="net" ;;
+	*)
+		echo "Uso: curumim-recursos cpu|memoria|disco|rede" >&2
+		exit 2 ;;
+esac
+
+pasta="$XDG_RUNTIME_DIR/curumim-recursos/$1"
+mkdir -p "$pasta/btop"
+cat >"$pasta/btop/btop.conf" <<FIM
+shown_boxes = "$caixas"
+proc_sorting = "$ordem"
+show_swap = $swap
+show_disks = $discos
+only_physical = True
+show_io_stat = True
+io_mode = $discos
+# Separados, os gráficos de leitura e gravação do btop 1.3 saem vazios
+io_graph_combined = True
+io_graph_speeds = "/:100"
+FIM
+# Uma janela por recurso: a anterior pode estar escondida atrás das outras
+# (btop é o nome do atalho de onde sai o ícone delas)
+janela="foot --app-id=btop --title=$titulo"
+pkill -f "^$janela "
+# Solta a janela: quem chamou não pode tomar o fechamento dela por uma falha
+setsid -f foot --app-id=btop --title="$titulo" env XDG_CONFIG_HOME="$pasta" btop >/dev/null 2>&1

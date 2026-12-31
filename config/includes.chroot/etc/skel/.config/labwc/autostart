@@ -5,14 +5,14 @@ curumim-ajustes restaurar-tela
 curumim-papel-de-parede &
 # Antes do nm-applet, que já notifica ao conectar
 mako &
-# Painel: barra tradicional, dock, ícones da área de trabalho e monitor de recursos.
+# Barra tradicional e ícones da área de trabalho.
 # Depois de editar, encerre a sessão e entre de novo: com várias instâncias, o sinal
 # de recarga do Waybar 0.12 (SIGUSR2) derruba algumas delas.
 painel="$HOME/.config/waybar"
 waybar -c "$painel/config-bar.jsonc" -s "$painel/style-bar.css" &
-waybar -c "$painel/config-dock.jsonc" -s "$painel/style-dock.css" &
 waybar -c "$painel/config-desktop-icons.jsonc" -s "$painel/style-desktop-icons.css" &
-waybar -c "$painel/config-monitor.jsonc" -s "$painel/style-monitor.css" &
+# Painel de recursos e dock. As janelas maximizadas passam por cima da dock.
+karamba-rs --layer bottom --no-reserve kurumin_classic kurumin_dock &
 # Fundo do menu: escondido até o curumim-menu chamar
 curumim-clique-fora &
 # Boas-vindas do sistema instalado: some ao instalar a loja ou desmarcar a opção

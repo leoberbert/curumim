@@ -26,7 +26,7 @@ DefaultDependencies=no
 After=basic.target
 
 [Service]
-ExecStart=/bin/sh -c 'n=0; while [ \$\$(pgrep -xc waybar) -lt 4 ] && [ \$\$n -lt $ESPERA ]; do sleep 1; n=\$\$((n+1)); done; sleep 5; . /etc/os-release; echo "CURUMIM barras=\$\$(pgrep -xc waybar) falhas=\$\$(systemctl --failed --no-legend | wc -l) nome=\$\$PRETTY_NAME;" >/dev/ttyS0; systemctl --failed --no-legend >/dev/ttyS0; systemctl poweroff'
+ExecStart=/bin/sh -c 'n=0; while [ \$\$(pgrep -xc "waybar|karamba-rs") -lt 3 ] && [ \$\$n -lt $ESPERA ]; do sleep 1; n=\$\$((n+1)); done; sleep 5; . /etc/os-release; echo "CURUMIM barras=\$\$(pgrep -xc waybar) karamba=\$\$(pgrep -xc karamba-rs) falhas=\$\$(systemctl --failed --no-legend | wc -l) nome=\$\$PRETTY_NAME;" >/dev/ttyS0; systemctl --failed --no-legend >/dev/ttyS0; systemctl poweroff'
 FIM
 printf '[Unit]\nWants=teste.service\n' >"$TMP/alvo.conf"
 credencial() { echo "type=11,value=io.systemd.credential.binary:$1=$(base64 -w0 "$2")"; }
@@ -41,7 +41,7 @@ testar() {
 		-smbios "$(credencial systemd.extra-unit.teste.service "$TMP/teste.service")" \
 		-smbios "$(credencial systemd.unit-dropin.multi-user.target "$TMP/alvo.conf")" \
 		"$@" || true
-	esperado="CURUMIM barras=4 falhas=0 nome=Curumim Linux $VERSAO;"
+	esperado="CURUMIM barras=2 karamba=1 falhas=0 nome=Curumim Linux $VERSAO;"
 	if ! grep -qF "$esperado" "$TMP/$modo.log"; then
 		echo "FALHOU em $modo. Esperado: $esperado" >&2
 		tail -n 30 "$TMP/$modo.log" >&2
