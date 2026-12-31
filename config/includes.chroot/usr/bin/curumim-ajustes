@@ -580,12 +580,13 @@ def abrir_janela(pagina_inicial):
 
     class Mais(Adw.PreferencesPage):
         def __init__(self):
-            super().__init__(title="Som e rede", icon_name="audio-volume-high-symbolic")
+            super().__init__(title="Mais", icon_name="view-more-symbolic")
             grupo = Adw.PreferencesGroup()
             for titulo, descricao, icone, comando in (
                 ("Som", "Volume, microfone e caixas de som", "multimedia-volume-control", "pavucontrol"),
                 ("Rede", "Wi-Fi, cabo e VPN", "network-wired", "nm-connection-editor"),
                 ("Bluetooth", "Fones, teclados, mouses e celulares", "bluetooth", "blueman-manager"),
+                ("Atualizações", "Curumim, sistema e aplicativos", "system-software-update", "curumim-atualizador"),
             ):
                 linha = Adw.ActionRow(title=titulo, subtitle=descricao, activatable=True)
                 linha.add_prefix(Gtk.Image(icon_name=icone, pixel_size=32))

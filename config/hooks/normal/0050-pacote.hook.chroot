@@ -1,0 +1,7 @@
+#!/bin/sh
+# Instala o pacote curumim, montado por montar-iso.sh com os arquivos deste projeto. É o
+# mesmo .deb que o atualizador baixa da release para quem já instalou.
+set -e
+
+dpkg --install /curumim.deb
+rm /curumim.deb

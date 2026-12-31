@@ -1,0 +1,54 @@
+#!/bin/sh
+set -e
+
+[ "$1" = configure ] || exit 0
+ANTERIOR=/var/lib/curumim/anterior
+
+# Muda quando o initramfs (pena de abertura) ou o menu do GRUB precisam ser refeitos
+soma() {
+	find "$@" -path /usr/share/curumim/grub/debian -prune -o -type f -exec sha256sum {} + | sort | sha256sum
+}
+soma_initramfs() { soma /etc/initramfs-tools /usr/share/plymouth/themes/curumim; }
+soma_grub() {
+	soma /etc/default/grub.d/curumim.cfg /etc/grub.d/06_curumim /usr/share/curumim/grub \
+		/usr/share/grub/themes/curumim
+}
+
+# Identidade. ID=debian fica: ferramentas de terceiros dependem dele.
+VERSAO="$(cat /usr/lib/curumim/versao)"
+dpkg-divert --quiet --local --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+sed -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Curumim Linux $VERSAO\"/" \
+	-e "s/^NAME=.*/NAME=\"Curumim Linux\"/" \
+	/usr/lib/os-release.debian >/usr/lib/os-release
+
+# Menu de inicialização em português; o desvio mantém o ajuste nas atualizações do GRUB
+mkdir -p /usr/share/curumim/grub/debian
+for gerador in 10_linux 30_os-prober 30_uefi-firmware; do
+	dpkg-divert --quiet --local --rename \
+		--divert "/usr/share/curumim/grub/debian/$gerador" --add "/etc/grub.d/$gerador"
+	install -m 755 /usr/share/curumim/grub/traduzido "/etc/grub.d/$gerador"
+done
+
+gtk-update-icon-cache --force --index-only --quiet /usr/share/icons/hicolor || true
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload || true
+fi
+
+# Só em atualização; no build da ISO estas etapas são do live-build e do instalador
+if [ -d "$ANTERIOR" ]; then
+	cd /
+	getent passwd | while IFS=: read -r nome _ uid _ _ casa _; do
+		if [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$casa/.config" ]; then
+			HOME="$casa" runuser -u "$nome" -- \
+				/usr/lib/curumim/renovar-configuracao "$ANTERIOR" </dev/null || true
+		fi
+	done
+	if [ "$(soma_initramfs)" != "$(cat "$ANTERIOR/initramfs")" ]; then
+		update-initramfs -u
+	fi
+	if [ "$(soma_grub)" != "$(cat "$ANTERIOR/grub")" ]; then
+		# Com o idioma do sistema, para o menu não sair em inglês
+		(. /etc/default/locale; export LANG; update-grub)
+	fi
+	rm -r "$ANTERIOR"
+fi

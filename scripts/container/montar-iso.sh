@@ -14,7 +14,20 @@ LIMITE=$((1200 * 1000 * 1000))
 ADW_GTK3=v6.5
 ADW_GTK3_SHA256=a81780fadfc432be0fc3d89c4ebb41aa28e4f032d42c36f9789c57dd10cfa41c
 
+# Dock e painel de recursos; ao trocar a versão, troque também o SHA-256
+KARAMBA=0.1.0
+KARAMBA_SHA256=290f0655554972f575269a33fbab5433e9805423bda8268d3b2a53bef60c3176
+
 cd /obra
+
+# Baixa para cache/, se ainda não estiver lá, e confere: baixar <arquivo> <sha256> <url>
+baixar() {
+	mkdir -p cache
+	if ! sha256sum --status -c <<<"$2  cache/$1" 2>/dev/null; then
+		wget -nv -O "cache/$1" "$3"
+		sha256sum -c <<<"$2  cache/$1"
+	fi
+}
 
 # Mantém cache/ (pacotes baixados) entre builds; o resto é refeito.
 lb clean --all
@@ -76,14 +89,15 @@ sed 's|"../splash.png"|"splash.png"|' "$GRUB/live-theme/theme.txt" >"$TEMA_GRUB/
 cp -r "$INCLUDES/usr/share/curumim/temas/claro/." "$INCLUDES/etc/skel/.config/"
 
 echo "==> Tema adw-gtk3 $ADW_GTK3"
-PACOTE_TEMA="cache/adw-gtk3$ADW_GTK3.tar.xz"
-mkdir -p cache "$INCLUDES/usr/share/themes"
-if ! sha256sum --status -c <<<"$ADW_GTK3_SHA256  $PACOTE_TEMA" 2>/dev/null; then
-	wget -nv -O "$PACOTE_TEMA" \
-		"https://github.com/lassekongo83/adw-gtk3/releases/download/$ADW_GTK3/adw-gtk3$ADW_GTK3.tar.xz"
-	sha256sum -c <<<"$ADW_GTK3_SHA256  $PACOTE_TEMA"
-fi
-tar -xf "$PACOTE_TEMA" -C "$INCLUDES/usr/share/themes" --no-same-owner
+mkdir -p "$INCLUDES/usr/share/themes"
+baixar "adw-gtk3$ADW_GTK3.tar.xz" "$ADW_GTK3_SHA256" \
+	"https://github.com/lassekongo83/adw-gtk3/releases/download/$ADW_GTK3/adw-gtk3$ADW_GTK3.tar.xz"
+tar -xf "cache/adw-gtk3$ADW_GTK3.tar.xz" -C "$INCLUDES/usr/share/themes" --no-same-owner
+
+echo "==> karamba-rs $KARAMBA"
+baixar "karamba-rs-$KARAMBA.deb" "$KARAMBA_SHA256" \
+	"https://github.com/leoberbert/karamba-rs/releases/download/v$KARAMBA/karamba-rs-$KARAMBA.deb"
+dpkg-deb -x "cache/karamba-rs-$KARAMBA.deb" "$INCLUDES"
 
 echo "==> Instalando curumim-magicos"
 make -C /src/src/curumim-magicos install DESTDIR="/obra/$INCLUDES"
@@ -92,6 +106,26 @@ echo "$VERSAO" >"$INCLUDES/usr/lib/curumim/versao"
 
 # As permissões do checkout (umask do host) não devem vazar para a ISO.
 chmod -R u=rwX,go=rX config
+
+echo "==> Montando o pacote curumim"
+PACOTE=/obra/pacote
+rm -rf "$PACOTE"
+mv "$INCLUDES" "$PACOTE"
+mkdir -p "$INCLUDES"
+while read -r caminho; do
+	# Sem aspas de propósito: a lista aceita *
+	(cd "$PACOTE" && cp -r --parents $caminho "/obra/$INCLUDES/" && rm -r $caminho)
+done < <(grep -v '^#' /src/src/pacote/so-da-iso)
+find "$PACOTE" -type d -empty -delete
+install -D -m 755 -t "$PACOTE/DEBIAN" /src/src/pacote/preinst /src/src/pacote/postinst
+# 1.1-beta1 vira 1.1~beta1, que o dpkg entende como anterior à 1.1
+sed "s/@VERSAO@/${VERSAO/-/\~}/" /src/src/pacote/control >"$PACOTE/DEBIAN/control"
+dpkg-deb --root-owner-group --build "$PACOTE" "/saida/curumim-$VERSAO.deb"
+cp "/saida/curumim-$VERSAO.deb" "$INCLUDES/curumim.deb"
+if [ -n "${SO_PACOTE:-}" ]; then
+	chown "$DONO" "/saida/curumim-$VERSAO.deb"
+	exit 0
+fi
 
 # O xorriso altera este arquivo depois das somas, e "Verificar o pendrive" falharia.
 # O live-build só conhece o nome antigo dele.

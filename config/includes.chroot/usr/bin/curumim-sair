@@ -11,9 +11,15 @@ escolha=$1
 	"Encerrar sessão" system-log-out |
 	curumim-menu --dmenu --anchor bottom-right --lines 5 --width 24 --placeholder "O que deseja fazer?")
 
+# O apt impede desligar no meio de uma instalação
+ocupado() {
+	notify-send -a Curumim -i system-software-update "Atualização em andamento" \
+		"Aguarde alguns minutos e tente de novo."
+}
+
 case "$escolha" in
-	Desligar) systemctl poweroff --no-wall ;;
-	Reiniciar) systemctl reboot --no-wall ;;
+	Desligar) systemctl poweroff --no-wall || ocupado ;;
+	Reiniciar) systemctl reboot --no-wall || ocupado ;;
 	"Bloquear a tela") curumim-bloquear ;;
 	Suspender) systemctl suspend ;;
 	"Encerrar sessão") labwc --exit ;;

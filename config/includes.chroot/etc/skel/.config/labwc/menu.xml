@@ -8,6 +8,9 @@
     <item label="Ícones Mágicos" icon="curumim">
       <action name="Execute" command="curumim-magicos" />
     </item>
+    <item label="Atualizações" icon="system-software-update">
+      <action name="Execute" command="curumim-atualizador" />
+    </item>
     <separator />
     <item label="Arquivos" icon="system-file-manager">
       <action name="Execute" command="thunar" />

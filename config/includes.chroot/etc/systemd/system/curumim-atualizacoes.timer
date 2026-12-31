@@ -1,0 +1,9 @@
+[Unit]
+Description=Procura atualizações do Curumim todos os dias
+# Na sessão live, só gastaria RAM
+ConditionKernelCommandLine=!boot=live
+
+[Timer]
+# Longe da inicialização. De hora em hora o programa vê se já verificou no dia.
+OnBootSec=5min
+OnUnitInactiveSec=1h

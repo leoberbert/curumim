@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Atualizações
+Comment=Atualize o Curumim, o sistema e os aplicativos
+Exec=curumim-atualizador
+Icon=system-software-update
+Categories=System;PackageManager;
+Keywords=atualizar;atualizador;update;upgrade;versão;segurança;
+StartupNotify=true

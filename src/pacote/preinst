@@ -1,0 +1,28 @@
+#!/bin/sh
+# Guarda o que a versão instalada tinha, para o postinst saber o que mudou.
+set -e
+
+ANTERIOR=/var/lib/curumim/anterior
+
+# Muda quando o initramfs (pena de abertura) ou o menu do GRUB precisam ser refeitos
+soma() {
+	find "$@" -path /usr/share/curumim/grub/debian -prune -o -type f -exec sha256sum {} + | sort | sha256sum
+}
+soma_initramfs() { soma /etc/initramfs-tools /usr/share/plymouth/themes/curumim; }
+soma_grub() {
+	soma /etc/default/grub.d/curumim.cfg /etc/grub.d/06_curumim /usr/share/curumim/grub \
+		/usr/share/grub/themes/curumim
+}
+
+# Durante o build da ISO ainda não há versão anterior
+if [ -d /usr/share/curumim/temas ]; then
+	rm -rf "$ANTERIOR"
+	mkdir -p "$ANTERIOR"
+	cp -r /etc/skel/.config "$ANTERIOR/skel"
+	if [ -e /etc/skel/.bash_aliases ]; then
+		cp /etc/skel/.bash_aliases "$ANTERIOR/bash_aliases"
+	fi
+	cp -r /usr/share/curumim/temas "$ANTERIOR/temas"
+	soma_initramfs >"$ANTERIOR/initramfs"
+	soma_grub >"$ANTERIOR/grub"
+fi

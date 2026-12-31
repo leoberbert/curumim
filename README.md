@@ -24,7 +24,8 @@ Debian leve, bonito e fácil de usar, em português
 
 ![Área de trabalho do Curumim](docs/imagens/area-de-trabalho.webp)
 
-**Versão 1.0:** Debian 13 (trixie) com Labwc e Waybar. Já vem com Firefox, arquivos, editor de
+**Versão 1.0:** Debian 13 (trixie) com Labwc, Waybar e
+[karamba-rs](https://github.com/leoberbert/karamba-rs). Já vem com Firefox, arquivos, editor de
 texto, PDF, imagens, vídeo, compactador e particionador. A loja LinuxToys (com
 LibreOffice, jogos e mais) e codecs extras são instalados pelos *Ícones Mágicos*. Roda direto
 do pendrive, sem instalar, e pode ser instalado no computador em **menos de dois minutos**
@@ -68,6 +69,7 @@ memória, o que é bem mais rápido do que em disco.
 | --- | --- |
 | `./scripts/build.sh --rapido` | Comprime menos: build mais curto e ISO maior, para testes |
 | `./scripts/build.sh --limpo` | Apaga o cache de pacotes e refaz tudo |
+| `./scripts/build.sh --pacote` | Gera só o pacote `curumim` (`.deb`), em segundos |
 | `./scripts/build.sh --shell` | Abre um shell no container de build |
 | `CURUMIM_ENGINE=docker ./scripts/build.sh` | Força um dos motores |
 | `CURUMIM_MIRROR=http://ftp.br.debian.org/debian/ ./scripts/build.sh` | Usa outro espelho no build |
@@ -77,8 +79,8 @@ memória, o que é bem mais rápido do que em disco.
 No GitHub, abra **Actions > Gerar release > Run workflow**. Com a versão em branco, sai a
 próxima (`1.0` → `1.1`, `1.0.1` → `1.0.2`, `1.1-beta1` → `1.1-beta2`); para escolher outra,
 digite-a. O resto é automático: a versão é gravada nos arquivos, a ISO é gerada e testada em
-BIOS e UEFI, e só então saem o commit, a tag e a release com a ISO, o SHA-256 e a lista de
-pacotes. Versões com `-alfa`, `-beta` ou `-rc` saem como pré-lançamento.
+BIOS e UEFI, e só então saem o commit, a tag e a release com a ISO, o SHA-256, a lista de
+pacotes e o `.deb` que atualiza quem já instalou ([veja como](#atualizações)). Versões com `-alfa`, `-beta` ou `-rc` saem como pré-lançamento.
 
 A lista "O que mudou" da release vem dos títulos dos commits desde a versão anterior; por
 isso, escreva-os pensando em quem usa o Curumim. Em versão estável, conta desde a última
@@ -137,12 +139,13 @@ config/
   hooks/normal/           ajustes finais dentro do sistema
   bootloaders/grub-pc/    menu de boot (BIOS e UEFI)
   includes.chroot/        arquivos copiados para o sistema
-    etc/skel/.config/     Labwc, Waybar, Fuzzel, foot e mako
+    etc/skel/.config/     Labwc, Waybar, karamba-rs, Fuzzel, foot e mako
     etc/calamares/        instalador: páginas, textos e aparência
     etc/nwg-hello/        tela de entrada
     usr/share/curumim/    cores dos modos claro e escuro, manual
     usr/bin/curumim-*     sessão, papel de parede, captura, ajustes, monitor e outros
-src/curumim-magicos/      aplicativo dos Ícones Mágicos
+src/curumim-magicos/      Ícones Mágicos e atualizador
+src/pacote/               pacote curumim: dependências, scripts e o que fica só na ISO
 scripts/                  build, versão e testes em máquina virtual
 ```
 
@@ -154,17 +157,23 @@ modo ficam em `usr/share/curumim/temas/claro/` e `temas/escuro/`, com a mesma es
 feitas à mão nesses arquivos se perdem ao trocar de modo. Dock, ícones da área de
 trabalho, painel de recursos, terminal e tela de bloqueio são iguais nos dois modos.
 
+O terminal é configurado em `usr/share/curumim/terminal.bash` (cores, pena de abertura e dicas),
+que o `~/.bash_aliases` de cada usuário carrega.
+
 O tema [adw-gtk3](https://github.com/lassekongo83/adw-gtk3)
 não existe no Debian: o build baixa uma versão fixa e confere o SHA-256.
 
-A área de trabalho tem quatro instâncias da Waybar, iniciadas pelo `labwc/autostart`:
+O `labwc/autostart` inicia as partes da área de trabalho:
 
-| Configuração em `waybar/` | O que é |
+| Configuração em `~/.config` | O que é |
 | --- | --- |
-| `config-bar.jsonc` | Barra de baixo: menu, atalhos, janelas, bandeja e relógio |
-| `config-dock.jsonc` | Dock flutuante |
-| `config-desktop-icons.jsonc` | Ícones da coluna esquerda |
-| `config-monitor.jsonc` | Monitor de recursos à direita |
+| `waybar/config-bar.jsonc` | Barra de baixo: menu, atalhos, janelas, bandeja e relógio |
+| `karamba-rs/kurumin_dock.rc` | Dock, ajustada pelo botão direito nela |
+| `waybar/config-desktop-icons.jsonc` | Ícones da coluna esquerda |
+| Tema `kurumin_classic` do karamba-rs | Monitor de recursos à direita; um clique abre o detalhe no btop |
+
+O [karamba-rs](https://github.com/leoberbert/karamba-rs) vem da release dele no GitHub, com
+versão e SHA-256 fixados em `scripts/container/montar-iso.sh`, e vai dentro do pacote `curumim`.
 
 O botão direito no fundo abre o menu (`labwc/menu.xml`), com atalhos para o `curumim-ajustes`:
 papel de parede, resolução e tamanho da tela.
@@ -226,6 +235,29 @@ Em HD externo, escolha-o de novo no menu de boot do computador depois do **Reboo
 Perdeu a tela? Clique em **Instalar** de novo e reinicie. Se o driver não carregar, o
 `curumim-video-reserva.service` volta ao `nouveau`, para o computador não ficar sem tela
 gráfica.
+
+## Atualizações
+
+O Curumim não tem repositório próprio. O programa **Atualizações** junta três fontes:
+
+| O que | De onde vem |
+| --- | --- |
+| Sistema e programas | Repositórios oficiais do Debian |
+| O próprio Curumim | O `.deb` anexado à [release estável mais recente](https://github.com/leoberbert/curumim/releases/latest), conferido pelo SHA-256 do GitHub |
+| Aplicativos da loja | Flathub, se a loja estiver instalada |
+
+O `curumim-atualizacoes.timer` procura novidades uma vez por dia, a partir de 5 minutos depois
+de ligar e com prioridade mínima, para não atrasar a inicialização. Correções de segurança do
+Debian são instaladas sozinhas; para o resto, aparece um ícone
+na barra, perto do relógio, que abre o atualizador.
+Na sessão live, nada disso roda.
+
+Tudo o que está em `config/includes.chroot`, menos o que `src/pacote/so-da-iso` lista, vai para
+o pacote `curumim`, que a ISO também usa. Ao atualizar, as cópias em `~/.config` são trocadas só
+se o usuário não as editou; arquivos do Curumim fora da pasta pessoal são sempre trocados.
+
+Para atualizar também outro projeto seu, publique um `.deb` nas releases dele e acrescente uma
+linha em `PACOTES_GITHUB`, no arquivo `src/curumim-magicos/atualizar`.
 
 ## Criar um Ícone Mágico
 

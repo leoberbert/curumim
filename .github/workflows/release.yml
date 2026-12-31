@@ -86,6 +86,10 @@ jobs:
 
           SHA-256: \`$(cut -d' ' -f1 "dist/$iso.sha256")\`
 
+          **Já usa o Curumim?** Abra **Atualizações** no menu. Na versão 1.0, que ainda não tem
+          esse programa, baixe uma vez o [pacote de atualização](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSAO/curumim-$VERSAO.deb)
+          e rode no terminal: \`sudo apt install ~/Downloads/curumim-$VERSAO.deb\`
+
           ## O que mudou
 
           $(git log --reverse --no-merges --format='- %s' "$anterior..v$VERSAO" | grep -v '^- Versão ')
@@ -96,7 +100,8 @@ jobs:
           [[ "$VERSAO" == *-* ]] && opcoes+=(--prerelease)
           gh release create "v$VERSAO" --verify-tag --title "Curumim Linux $VERSAO" \
             --notes-file notas.md "${opcoes[@]}" \
-            "dist/$iso" "dist/$iso.sha256" "dist/curumim-$VERSAO-amd64.pacotes"
+            "dist/$iso" "dist/$iso.sha256" "dist/curumim-$VERSAO-amd64.pacotes" \
+            "dist/curumim-$VERSAO.deb"
 
       # Sem isto, uma nova tentativa pararia em "já foi lançada"
       - name: Desfazer a tag se a publicação falhou

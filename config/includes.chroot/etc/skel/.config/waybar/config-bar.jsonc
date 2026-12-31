@@ -8,7 +8,7 @@
     "spacing": 0,
 
     "modules-left": ["custom/menu", "custom/magicos", "custom/navegador", "custom/arquivos", "custom/terminal", "wlr/taskbar"],
-    "modules-right": ["tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
+    "modules-right": ["custom/atualizacoes", "tray", "network", "bluetooth", "pulseaudio", "battery", "clock"],
 
     "custom/menu": {
         "format": " ",
@@ -21,6 +21,14 @@
     "custom/navegador": { "format": " ", "tooltip-format": "Internet", "on-click": "firefox-esr" },
     "custom/arquivos": { "format": " ", "tooltip-format": "Arquivos", "on-click": "thunar" },
     "custom/terminal": { "format": " ", "tooltip-format": "Terminal", "on-click": "foot" },
+
+    // Só aparece quando há o que atualizar: o curumim-atualizacoes.timer cria o arquivo
+    "custom/atualizacoes": {
+        "exec": "cat /var/lib/curumim/atualizacoes.json 2>/dev/null",
+        "return-type": "json",
+        "interval": 60,
+        "on-click": "curumim-atualizador"
+    },
 
     "wlr/taskbar": {
         "format": "{icon}  {title:.20}",

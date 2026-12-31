@@ -1,0 +1,12 @@
+# Caminhos que não entram no pacote curumim: vão só para a ISO.
+# Instalador e sessão live, apagados do sistema instalado
+etc/calamares
+usr/lib/calamares
+usr/bin/curumim-instalar
+usr/lib/curumim/aviso-modo-boot
+usr/share/applications/curumim-instalar.desktop
+usr/share/backgrounds/curumim/bloqueio-live.png
+etc/systemd/system/*.d/curumim-live.conf
+# Alterados pelo instalador (login automático e texto da tela de entrada)
+etc/curumim/greetd.toml
+etc/nwg-hello/pt_BR

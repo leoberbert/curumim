@@ -1,4 +1,6 @@
-"""Janela principal: a lista de ícones mágicos e a tela de progresso."""
+"""Janela com a tela de progresso, também usada pelo atualizador, e a lista de ícones mágicos."""
+
+from collections.abc import Callable
 
 from gi.repository import Adw, Gio, GioUnix, GLib, Gtk
 
@@ -10,31 +12,38 @@ EXECUTAR = str(DIRETORIO.parent / "executar")
 
 # 126 e 127 vêm do pkexec; os demais, do script "executar"
 MENSAGENS_ERRO = {
-    126: "A senha não foi informada. Nada foi alterado.",
-    127: "Você não tem permissão para instalar programas.",
+    126: "A senha não foi confirmada. Nada foi alterado.",
+    # O lxpolkit também devolve este ao clicar em Cancelar
+    127: "A senha não foi confirmada. Nada foi alterado.",
     10: "Não foi possível baixar. Verifique sua conexão com a internet e tente de novo.",
 }
 ERRO_PADRAO = "A instalação não terminou. Abra os detalhes abaixo para ver o motivo."
 
 
 class Janela(Adw.ApplicationWindow):
-    def __init__(self, aplicativo: Adw.Application, boas_vindas: bool):
+    def __init__(
+        self,
+        aplicativo: Adw.Application,
+        titulo: str,
+        criar_pagina: Callable[["Janela"], Adw.NavigationPage],
+    ):
         super().__init__(
             application=aplicativo,
-            title="Ícones Mágicos",
+            title=titulo,
             default_width=620,
             default_height=660,
         )
         self.navegacao = Adw.NavigationView()
-        self.navegacao.add(PaginaInicial(self, boas_vindas))
+        self.navegacao.add(criar_pagina(self))
         self.set_content(self.navegacao)
         self.trabalhando = False
         # Ligado ao terminar uma instalação que só vale depois de reiniciar
         self.falta_reiniciar = False
         self.connect("close-request", self._ao_fechar)
 
-    def executar(self, acao: Acao) -> None:
-        pagina = PaginaProgresso(self, acao)
+    def executar(self, titulo: str, icone: str, *comando: str, aviso: str | None = None) -> None:
+        """Mostra o progresso de um comando que roda como administrador."""
+        pagina = PaginaProgresso(self, titulo, icone, comando, aviso)
         self.navegacao.push(pagina)
         pagina.iniciar()
 
@@ -157,7 +166,7 @@ class PaginaInicial(Adw.NavigationPage):
             contexto = botao.get_display().get_app_launch_context()
             GioUnix.DesktopAppInfo.new(acao.abrir).launch(None, contexto)
         else:
-            self.janela.executar(acao)
+            self.janela.executar(acao.titulo, acao.icone, EXECUTAR, acao.id, aviso=acao.aviso)
 
     def _atualizar(self) -> None:
         for acao, botao in self.botoes:
@@ -176,13 +185,16 @@ class PaginaInicial(Adw.NavigationPage):
 
 
 class PaginaProgresso(Adw.NavigationPage):
-    def __init__(self, janela: Janela, acao: Acao):
-        super().__init__(title=acao.titulo, can_pop=False)
+    def __init__(
+        self, janela: Janela, titulo: str, icone: str, comando: tuple[str, ...], aviso: str | None
+    ):
+        super().__init__(title=titulo, can_pop=False)
         self.janela = janela
-        self.acao = acao
-        self.aviso = acao.aviso
+        self.comando = comando
+        self.aviso = aviso
+        self.reiniciar = False
 
-        self.imagem = Gtk.Image(icon_name=acao.icone, pixel_size=88)
+        self.imagem = Gtk.Image(icon_name=icone, pixel_size=88)
         self.titulo = Gtk.Label(label="Preparando…", css_classes=["title-2"], wrap=True)
         self.detalhe = Gtk.Label(
             css_classes=["dim-label"],
@@ -242,7 +254,7 @@ class PaginaProgresso(Adw.NavigationPage):
     def iniciar(self) -> None:
         self.janela.trabalhando = True
         self.processo = Gio.Subprocess.new(
-            ["pkexec", EXECUTAR, self.acao.id],
+            ["pkexec", *self.comando],
             Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE,
         )
         self.resto = b""
@@ -274,6 +286,8 @@ class PaginaProgresso(Adw.NavigationPage):
             self.detalhe.set_label("")
         elif linha.startswith("@@aviso:"):
             self.aviso = texto_do_aviso(linha.removeprefix("@@aviso:"))
+        elif linha == "@@reiniciar":
+            self.reiniciar = True
         elif linha.startswith("@@progresso:"):
             fracao, _, texto = linha.removeprefix("@@progresso:").partition(":")
             self.barra.set_fraction(float(fracao))
@@ -287,16 +301,16 @@ class PaginaProgresso(Adw.NavigationPage):
         processo.wait_finish(resultado)
         self.janela.trabalhando = False
         codigo = processo.get_exit_status() if processo.get_if_exited() else -1
-        self.janela.falta_reiniciar = codigo == 0 and self.acao.reiniciar
+        self.janela.falta_reiniciar = codigo == 0 and self.reiniciar
         self.set_can_pop(not self.janela.falta_reiniciar)
         if self.janela.falta_reiniciar:
             self.botao.set_label("Reiniciar agora")
         self.botao.set_visible(True)
         if codigo == 0:
-            self.imagem.set_from_icon_name("emblem-default")
+            self.imagem.set_from_icon_name("curumim-pronto")
             self.titulo.set_label("Prontinho!")
             self.detalhe.set_label(
-                self.aviso or f"{self.acao.titulo}: concluído com sucesso."
+                self.aviso or f"{self.get_title()}: concluído com sucesso."
             )
             self.barra.set_fraction(1.0)
         else:

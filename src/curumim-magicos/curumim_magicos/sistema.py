@@ -1,4 +1,4 @@
-"""O que os Ícones Mágicos precisam saber sobre este computador."""
+"""O que os Ícones Mágicos e o atualizador precisam saber sobre este computador."""
 
 from pathlib import Path
 
@@ -7,6 +7,8 @@ DISPOSITIVOS_PCI = Path("/sys/bus/pci/devices")
 PLACAS_NVIDIA = Path(__file__).resolve().parent.parent / "dados" / "nvidia.ids"
 # Existe enquanto falta reiniciar para concluir uma instalação; guarda a orientação
 REINICIO = Path("/run/curumim-reiniciar")
+# Existe enquanto houver o que atualizar; também é lido pela barra (config-bar.jsonc)
+ATUALIZACOES = Path("/var/lib/curumim/atualizacoes.json")
 
 
 def e_live() -> bool:

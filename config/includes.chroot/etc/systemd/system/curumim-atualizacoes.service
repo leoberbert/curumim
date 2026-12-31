@@ -1,0 +1,10 @@
+[Unit]
+Description=Procura atualizações do Curumim
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/curumim-magicos/atualizar --verificar
+# Só usa o processador e o disco quando ninguém mais precisa
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle

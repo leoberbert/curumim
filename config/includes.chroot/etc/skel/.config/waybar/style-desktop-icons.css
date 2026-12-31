@@ -26,5 +26,6 @@ window#waybar { background: transparent; }
 #custom-computador { background-image: -gtk-icontheme("computer"); }
 #custom-manual { background-image: -gtk-icontheme("system-help"); }
 #custom-magicos { background-image: -gtk-icontheme("curumim"); }
+#custom-atualizacoes { background-image: -gtk-icontheme("system-software-update"); }
 #custom-instalar { background-image: -gtk-icontheme("system-os-installer"); }
 #custom-desligar { background-image: -gtk-icontheme("system-shutdown"); }

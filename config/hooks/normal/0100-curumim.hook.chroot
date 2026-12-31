@@ -33,22 +33,8 @@ update-alternatives --install /usr/share/icons/default/index.theme x-cursor-them
 mkdir -p /root/.config
 ln -sfn /etc/skel/.config/gtk-3.0 /root/.config/gtk-3.0
 
-# Identidade. ID=debian fica: ferramentas de terceiros dependem dele.
-VERSAO="$(cat /usr/lib/curumim/versao)"
-dpkg-divert --quiet --local --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
-sed -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Curumim Linux $VERSAO\"/" \
-	-e "s/^NAME=.*/NAME=\"Curumim Linux\"/" \
-	/usr/lib/os-release.debian >/usr/lib/os-release
 # O live-build troca este link por uma cópia do original
 ln -sf ../usr/lib/os-release /etc/os-release
-
-# Menu de inicialização em português; o desvio mantém o ajuste nas atualizações do GRUB
-mkdir -p /usr/share/curumim/grub/debian
-for gerador in 10_linux 30_os-prober 30_uefi-firmware; do
-	dpkg-divert --quiet --local --rename \
-		--divert "/usr/share/curumim/grub/debian/$gerador" --add "/etc/grub.d/$gerador"
-	install -m 755 /usr/share/curumim/grub/traduzido "/etc/grub.d/$gerador"
-done
 
 # Sobras do debootstrap, que roda antes da regra curumim-enxuto do dpkg
 find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name pt ! -name pt_BR -exec rm -rf {} +

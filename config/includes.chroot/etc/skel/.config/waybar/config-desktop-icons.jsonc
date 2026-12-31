@@ -14,6 +14,7 @@
         "custom/computador",
         "custom/manual",
         "custom/magicos",
+        "custom/atualizacoes",
         "custom/instalar",
         "custom/desligar"
     ],
@@ -35,6 +36,13 @@
         "justify": "center",
         "tooltip": false,
         "on-click": "curumim-magicos"
+    },
+    // No lugar do Instalar, só no sistema instalado
+    "custom/atualizacoes": {
+        "exec": "grep -qw boot=live /proc/cmdline || echo Atualizações",
+        "interval": "once",
+        "tooltip": false,
+        "on-click": "curumim-atualizador"
     },
     // Só na sessão live: sem texto, a Waybar esconde o ícone
     "custom/instalar": {

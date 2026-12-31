@@ -1,0 +1,35 @@
+#!/bin/sh
+# Leva as mudanças de uma versão nova do Curumim para ~/.config, que começou como cópia
+# de /etc/skel. Só troca arquivos que o usuário não editou.
+#   renovar-configuracao <pasta com o skel e os temas da versão anterior>
+# Chamado pelo postinst do pacote curumim, com as permissões do próprio usuário.
+set -eu
+
+ANTERIOR="$1"
+cd "$HOME/.config"
+
+copiar() {
+	mkdir -p "$(dirname "$2")"
+	cp "$1" "$2"
+}
+
+trocar_iguais() {
+	(cd "$2" && find . -type f) | while read -r item; do
+		if [ -f "$1/$item" ] && [ -f "$item" ] && cmp -s "$1/$item" "$item"; then
+			copiar "$2/$item" "$item"
+		fi
+	done
+}
+
+# Arquivo que não existia na versão anterior. Se existia, foi o usuário quem apagou.
+(cd /etc/skel/.config && find . -type f) | while read -r item; do
+	if [ ! -e "$item" ] && [ ! -e "$ANTERIOR/skel/$item" ]; then
+		copiar "/etc/skel/.config/$item" "$item"
+	fi
+done
+if [ ! -e "$HOME/.bash_aliases" ] && [ ! -e "$ANTERIOR/bash_aliases" ]; then
+	cp /etc/skel/.bash_aliases "$HOME/.bash_aliases"
+fi
+trocar_iguais "$ANTERIOR/skel" /etc/skel/.config
+# O curumim-tema copia para cá as cores do modo escolhido
+trocar_iguais "$ANTERIOR/temas/escuro" /usr/share/curumim/temas/escuro

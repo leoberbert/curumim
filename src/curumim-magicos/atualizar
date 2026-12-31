@@ -1,0 +1,217 @@
+#!/usr/bin/python3 -I
+"""Atualiza o sistema: pacotes do Debian, os do GitHub e os aplicativos Flatpak.
+
+    atualizar              instala tudo o que houver; chamado pela janela, via pkexec
+    atualizar --verificar  só instala correções de segurança do Debian e anota o resto;
+                           chamado por curumim-atualizacoes.timer
+"""
+
+import fcntl
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from curumim_magicos import privilegiado  # noqa: E402
+from curumim_magicos.privilegiado import (  # noqa: E402
+    ERRO_INSTALACAO, ERRO_REDE, ERRO_USO, apt, emitir, instalar_deb, rodar,
+)
+from curumim_magicos.sistema import ATUALIZACOES, REINICIO  # noqa: E402
+
+# Pacotes de fora do Debian: o .deb anexado à release estável mais recente do projeto.
+# Só conta o que já está instalado.
+PACOTES_GITHUB = {"curumim": "leoberbert/curumim"}
+
+TRAVA = Path("/run/curumim-atualizar.lock")
+VERIFICADO = Path("/var/lib/curumim/verificado")
+ESTADO_DPKG = Path("/var/lib/dpkg/status")
+INTERVALO = 20 * 3600
+PEDE_REINICIO = re.compile(r"(linux-image-|firmware-|nvidia-|(systemd|libc6|dbus|labwc|curumim)$)")
+KERNEL = re.compile(r"linux-(image|headers|kbuild)-\d")
+
+
+def simular(*argumentos: str) -> list[str]:
+    return subprocess.run(
+        ["apt-get", "--simulate", *argumentos],
+        capture_output=True, text=True, env={"LC_ALL": "C", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"},
+    ).stdout.splitlines()
+
+
+def do_debian() -> tuple[list, list[str]]:
+    """O que há para atualizar, e quais desses pacotes têm correção de segurança."""
+    itens, seguranca = [], []
+    for linha in simular("upgrade", "--with-new-pkgs"):
+        # Inst nome [versão atual] (versão nova Origem, Origem [arquitetura])
+        if item := re.match(r"Inst (\S+) \[(\S+)\] \((\S+) (.*)", linha):
+            nome, atual, nova, origem = item.groups()
+            itens.append((nome, atual, nova))
+            if "Debian-Security:" in origem:
+                seguranca.append(nome)
+    return itens, seguranca
+
+
+def do_github() -> list[tuple]:
+    """(nome, versão atual, versão nova, url, sha256)"""
+    itens = []
+    for pacote, projeto in PACOTES_GITHUB.items():
+        atual = subprocess.run(
+            ["dpkg-query", "-W", "-f", "${Version}", pacote], capture_output=True, text=True
+        ).stdout
+        if not atual:
+            continue
+        endereco = f"https://api.github.com/repos/{projeto}/releases/latest"
+        with urllib.request.urlopen(endereco, timeout=30) as resposta:
+            release = json.load(resposta)
+        # 1.1-beta1 vira 1.1~beta1, que o dpkg entende como anterior à 1.1
+        nova = release["tag_name"].removeprefix("v").replace("-", "~")
+        if subprocess.run(["dpkg", "--compare-versions", nova, "gt", atual]).returncode != 0:
+            continue
+        for arquivo in release["assets"]:
+            nome, resumo = arquivo["name"], arquivo.get("digest") or ""
+            if nome.startswith(pacote) and nome.endswith(".deb") and resumo.startswith("sha256:"):
+                url = arquivo["browser_download_url"]
+                itens.append((pacote, atual, nova, url, resumo.removeprefix("sha256:")))
+    return itens
+
+
+def do_flatpak() -> list[tuple]:
+    if not shutil.which("flatpak"):
+        return []
+    saida = subprocess.run(
+        ["flatpak", "remote-ls", "--system", "--updates", "--app", "--columns=name,version"],
+        capture_output=True, text=True, timeout=120,
+    ).stdout
+    linhas = (linha.partition("\t") for linha in saida.splitlines())
+    return [(nome, "", versao) for nome, _, versao in linhas if nome]
+
+
+def anotar(github: list, flatpak: list) -> None:
+    """Grava o que falta atualizar, no formato que a Waybar lê. Sem nada, apaga."""
+    grupos = {
+        "Curumim": [item[:3] for item in github],
+        "Aplicativos da loja": flatpak,
+        "Sistema": do_debian()[0],
+    }
+    grupos = {nome: itens for nome, itens in grupos.items() if itens}
+    if not grupos:
+        ATUALIZACOES.unlink(missing_ok=True)
+        return
+    total = sum(map(len, grupos.values()))
+    dica = f"{total} atualizações disponíveis" if total > 1 else "1 atualização disponível"
+    novo = ATUALIZACOES.with_suffix(".novo")
+    novo.write_text(
+        json.dumps({"text": "\uf0aa", "tooltip": f"{dica}\nClique para atualizar", "grupos": grupos}) + "\n"
+    )
+    novo.chmod(0o644)
+    novo.replace(ATUALIZACOES)
+
+
+def remover_kernels_antigos() -> None:
+    """Cada kernel ocupa ~200 MB. O apt protege o que está em uso e o anterior."""
+    sobras = [linha.split()[1] for linha in simular("autoremove") if linha.startswith("Remv ")]
+    if kernels := [nome for nome in sobras if KERNEL.match(nome)]:
+        apt("purge", *kernels)
+
+
+def em_dia() -> bool:
+    """Já verificou hoje, e nada foi instalado por fora desde então?"""
+    if not VERIFICADO.exists():
+        return False
+    momento = VERIFICADO.stat().st_mtime
+    # Relógio adiantado no passado (bateria da placa-mãe fraca) não pode travar a busca
+    return 0 <= time.time() - momento < INTERVALO and ESTADO_DPKG.stat().st_mtime <= momento
+
+
+def verificar() -> int:
+    # Aqui a saída vai para o registro do sistema
+    privilegiado.mostrar_progresso = False
+    if em_dia():
+        return 0
+    # Sem internet, tenta de novo na próxima hora
+    if rodar("dpkg", "--configure", "-a") != 0 or apt("update") != 0:
+        return 0
+    completo = True
+    if seguranca := do_debian()[1]:
+        completo = apt("install", "--only-upgrade", *seguranca) == 0
+        remover_kernels_antigos()
+        rodar("apt-get", "clean")
+    github, flatpak = [], []
+    try:
+        github = do_github()
+        flatpak = do_flatpak()
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as erro:
+        emitir(f"Verificação incompleta: {erro}")
+        completo = False
+    anotar(github, flatpak)
+    if completo:
+        VERIFICADO.touch()
+    return 0
+
+
+def atualizar() -> int:
+    if rodar("dpkg", "--configure", "-a") != 0:
+        return ERRO_INSTALACAO
+    emitir("@@etapa:Procurando atualizações")
+    if apt("update") != 0:
+        return ERRO_REDE
+    debian = do_debian()[0]
+    completo = True
+    try:
+        github = do_github()
+    except (OSError, ValueError, KeyError) as erro:
+        # Não segura as correções do Debian
+        emitir(f"Falha ao consultar o GitHub: {erro}")
+        github, completo = [], False
+
+    if debian:
+        emitir("@@etapa:Atualizando o sistema")
+        if apt("upgrade", "--with-new-pkgs") != 0:
+            return ERRO_INSTALACAO
+    for pacote, _, nova, url, sha256 in github:
+        emitir(f"@@etapa:Atualizando {pacote.capitalize()} para {nova}")
+        codigo = instalar_deb(url, sha256)
+        if codigo != 0:
+            return codigo
+    if shutil.which("flatpak"):
+        emitir("@@etapa:Atualizando os aplicativos da loja")
+        if rodar("flatpak", "update", "--system", "--assumeyes", "--noninteractive") != 0:
+            return ERRO_REDE
+
+    emitir("@@etapa:Últimos ajustes")
+    remover_kernels_antigos()
+    rodar("apt-get", "clean")
+    anotar([], [])
+    if completo:
+        VERIFICADO.touch()
+    if any(PEDE_REINICIO.match(item[0]) for item in [*debian, *github]):
+        aviso = "O computador foi atualizado. Parte das novidades só vale depois de reiniciar."
+        REINICIO.write_text(aviso)
+        emitir(f"@@aviso:{aviso}")
+        emitir("@@reiniciar")
+    elif not completo:
+        emitir("@@aviso:O sistema está atualizado, mas não deu para procurar uma versão nova do Curumim. Tente mais tarde.")
+    else:
+        emitir("@@aviso:Seu computador está atualizado.")
+    return 0
+
+
+def main() -> int:
+    if sys.argv[1:] not in ([], ["--verificar"]):
+        print(__doc__, file=sys.stderr)
+        return ERRO_USO
+    VERIFICADO.parent.mkdir(parents=True, exist_ok=True)
+    with TRAVA.open("w") as trava:
+        try:
+            fcntl.flock(trava, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            emitir("@@etapa:Aguardando outra atualização terminar")
+            fcntl.flock(trava, fcntl.LOCK_EX)
+        return verificar() if sys.argv[1:] else atualizar()
+
+
+sys.exit(main())

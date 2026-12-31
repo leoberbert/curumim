@@ -11,10 +11,11 @@ RAM_MINIMA_GB=12
 
 uso() {
 	cat <<-FIM
-	Uso: scripts/build.sh [--rapido] [--limpo] [--shell]
+	Uso: scripts/build.sh [--rapido] [--limpo] [--pacote] [--shell]
 
 	  --rapido  comprime menos: build mais curto, ISO maior (para testes)
 	  --limpo   apaga o cache de pacotes e começa do zero
+	  --pacote  gera só o pacote curumim (.deb), em segundos
 	  --shell   abre um shell no container de build (depuração)
 
 	Variáveis:
@@ -26,11 +27,13 @@ uso() {
 
 LIMPO=0
 COMPRESSAO=19
+SO_PACOTE=""
 SHELL_INTERATIVO=0
 for arg in "$@"; do
 	case "$arg" in
 		--rapido) COMPRESSAO=3 ;;
 		--limpo) LIMPO=1 ;;
+		--pacote) SO_PACOTE=1 ;;
 		--shell) SHELL_INTERATIVO=1 ;;
 		-h|--help) uso; exit 0 ;;
 		*) uso >&2; exit 2 ;;
@@ -92,6 +95,7 @@ ARGS=(
 	--security-opt label=disable
 	-e "CURUMIM_MIRROR=${CURUMIM_MIRROR:-}"
 	-e "CURUMIM_COMPRESSAO=$COMPRESSAO"
+	-e "SO_PACOTE=$SO_PACOTE"
 	-e "DONO=$(id -u):$(id -g)"
 	-v "$RAIZ:/src:ro"
 	-v "$RAIZ/dist:/saida"

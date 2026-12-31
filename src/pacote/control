@@ -1,0 +1,17 @@
+Package: curumim
+Version: @VERSAO@
+Architecture: amd64
+Maintainer: Leonardo Berbert <leoberbert@users.noreply.github.com>
+Section: metapackages
+Priority: optional
+Protected: yes
+Provides: karamba-rs
+Conflicts: karamba-rs
+Replaces: karamba-rs
+Depends: fontconfig, libxkbcommon0, btop, foot, python3, python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, gir1.2-gtk-3.0,
+ gir1.2-gtklayershell-0.1, pkexec, labwc, waybar, fuzzel, greetd, nwg-hello,
+ plymouth, papirus-icon-theme, bibata-cursor-theme
+Homepage: https://github.com/leoberbert/curumim
+Description: aparência, ajustes e ferramentas do Curumim Linux
+ Tudo o que o Curumim acrescenta ao Debian, inclusive o karamba-rs, que desenha a
+ dock e o painel de recursos. Os demais programas vêm do próprio Debian.
