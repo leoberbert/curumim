@@ -12,6 +12,9 @@ iproute2
 iputils-ping
 less
 nano
+vim
+# ifconfig, netstat e route, para quem tem o costume
+net-tools
 ca-certificates
 systemd-zram-generator
 # initramfs em zstd (sem ele o Debian cai para gzip, maior e mais lento)
